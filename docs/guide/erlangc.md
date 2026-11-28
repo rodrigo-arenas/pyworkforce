@@ -19,9 +19,9 @@ Erlang C represents the system as a queue with these assumptions:
 - there is a fixed number of positions available in the interval;
 - when all positions are busy, transactions **wait in an infinite queue**;
 - handling times follow an **exponential distribution**;
-- there is **no abandonment** — nobody leaves the queue.
+- callers stay in the queue until service begins.
 
-![Erlang C queue system](../images/erlangc_queue_system.svg)
+![Erlang C callers wait for the next available agent. Each caller leaves after service is complete.](../images/erlangc_queue_system.svg)
 
 ## Key terms
 
@@ -29,17 +29,20 @@ Erlang C represents the system as a queue with these assumptions:
 | --- | --- |
 | **Transactions** | Number of incoming requests in the interval |
 | **Arrival rate** | Transactions per unit of time |
-| **AHT** | Average handle time — time a resource spends on one transaction |
-| **ASA** | Average speed of answer — target waiting time before handling starts |
+| **AHT** | Average handle time, or the time a resource spends on one transaction |
+| **ASA** | Average speed of answer, used here as the target wait before handling starts |
 | **Shrinkage** | Fraction of time a resource is unavailable (breaks, training, …) |
 | **Occupancy** | Fraction of time a resource is actually handling transactions |
 | **Service level** | Fraction of transactions answered within the ASA target |
 
-The **traffic intensity** (offered load, in Erlangs) is
+Calculate the **traffic intensity** (offered load, in Erlangs) as follows.
 
-$$ A = \frac{\text{transactions}}{\text{interval}} \times \text{AHT} $$
+$$
+A = \frac{\text{transactions}}{\text{interval}} \times \text{AHT}
+$$
 
-and is available as the `intensity` attribute.
+Multiply arrivals per unit of time by the average time spent on each call.
+The result is available as the `intensity` attribute.
 
 ## Basic usage
 
@@ -49,6 +52,7 @@ from pyworkforce.queuing import ErlangC
 erlang = ErlangC(transactions=100, asa=20 / 60, aht=3, interval=30, shrinkage=0.3)
 
 requirements = erlang.required_positions(service_level=0.8, max_occupancy=0.85)
+print(requirements)
 ```
 
 ```text
@@ -66,12 +70,12 @@ above everything is in minutes, so a 20-second ASA target is `20 / 60`.
 
 ### What the result means
 
-- **`raw_positions`** — productive positions required before shrinkage.
-- **`positions`** — positions to staff after accounting for shrinkage,
+- **`raw_positions`**. Productive positions required before shrinkage.
+- **`positions`**. Positions to staff after accounting for shrinkage,
   `ceil(raw_positions / (1 - shrinkage))`.
-- **`service_level`** — the achieved service level at `raw_positions`.
-- **`occupancy`** — achieved occupancy, capped by `max_occupancy`.
-- **`waiting_probability`** — probability an arriving transaction waits.
+- **`service_level`**. The achieved service level at `raw_positions`.
+- **`occupancy`**. Achieved occupancy, capped by `max_occupancy`.
+- **`waiting_probability`**. Probability an arriving transaction waits.
 
 ## Evaluating a fixed number of positions
 
@@ -107,6 +111,8 @@ ErlangC(transactions=100, aht=3, asa=0.333..., interval=30, shrinkage=0.3)
 ```
 
 ## When Erlang C is not enough
+
+See the [queueing API reference](/api/queuing#erlangc) for all Erlang C methods.
 
 Erlang C assumes callers stay until served. If callers regularly hang up before
 an agent answers, the [Erlang A model](/guide/erlanga) lets you model their patience

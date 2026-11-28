@@ -1,19 +1,22 @@
+---
+title: Contact Center Workforce Planning Tutorial
+description: Turn hourly call forecasts into a contact center roster with Erlang staffing, skill mix, shift coverage arrays, and OR-Tools scheduling.
+---
+
 # Tutorial: planning a contact center day, end to end
 
-This tutorial walks through the four pyworkforce planning steps on a single,
-self-contained example: from raw call volumes to a named roster. Every code
-block is runnable top to bottom, and the outputs shown are the **real** outputs
-produced by the snippets.
+Turn a day of hourly call forecasts into a shift schedule and see how to
+assign named employees. Install [PyWorkforce](/guide/installation) and run the
+examples in order. The skill-mix and roster examples show separate planning
+decisions with their own inputs.
 
-We will:
+1. [Estimate positions from hourly call volume](#step-1-required-positions-per-hour).
+2. [Find a minimum-cost skill mix](#step-2-optimal-skill-profile-mix).
+3. [Build coverage arrays from shift hours](#step-3-describe-the-shifts).
+4. [Schedule people onto shifts](#step-4-schedule-people-onto-shifts).
+5. [Roster named agents](#step-5-roster-named-agents).
 
-1. turn hourly call volumes into the **positions required per hour** (queuing);
-2. find the **optimal skill-profile mix** (multi-skill staffing);
-3. describe our **shifts** as coverage arrays;
-4. **schedule** how many people go on each shift;
-5. **roster** named agents onto days and shifts.
-
-## Step 1 — required positions per hour
+## Step 1. Estimate positions per hour {#step-1-required-positions-per-hour}
 
 We start from a forecast of calls per hour for one day, then size each hour
 with [Erlang C](/guide/erlangc). We also size it with
@@ -48,7 +51,7 @@ Total agent-hours  C: 193  A: 184
 Because some callers abandon the queue, Erlang A asks for slightly fewer
 agent-hours. We'll use the (more conservative) Erlang C numbers below.
 
-## Step 2 — optimal skill-profile mix
+## Step 2. Find a minimum-cost skill mix {#step-2-optimal-skill-profile-mix}
 
 Suppose our contact centre handles two contact types: **General** (handled by
 any agent) and **Technical** (requires a specialist or a flexible agent). We
@@ -85,13 +88,13 @@ for entry in mix["agents_per_profile"]:
 ```
 
 ```text
-status: OPTIMAL | total: 13 | cost: 16.0
+status: OPTIMAL | total: 13 | cost: 15.0
   General_only    : 8
   Flexible        : 5
 ```
 
 5 flexible agents cover the Technical requirement while also contributing to
-General; 8 dedicated General agents fill the rest. Total cost: 16.0 vs. 18.0
+General; 8 dedicated General agents fill the rest. Total cost is 15.0 versus 18.0
 for pure-dedicated (13 General + 5 Technical).
 
 ::: tip Per-period staffing
@@ -101,7 +104,7 @@ into the per-profile scheduling step or inform the overall `required_resources`
 passed to the scheduler.
 :::
 
-## Step 3 — describe the shifts
+## Step 3. Describe the shifts {#step-3-describe-the-shifts}
 
 Instead of hand-writing 0/1 arrays, build the coverage from clock hours with
 the [shift helpers](/guide/shifts). The `Night` shift wraps past midnight.
@@ -128,7 +131,7 @@ Late    0   0   0   0   0   0   0   0   0   0   0   0   0   1   1   1   1   1   
 Night   1   1   1   1   1   1   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   1   1   1
 ```
 
-## Step 4 — schedule people onto shifts
+## Step 4. Schedule people onto shifts {#step-4-schedule-people-onto-shifts}
 
 Now decide how many people to place on each shift so every hour is covered,
 using [`MinRequiredResources`](/guide/scheduling). The required resources are
@@ -166,12 +169,12 @@ they are too small the problem becomes `INFEASIBLE`; give them enough head-room
 for the hours where shifts overlap.
 :::
 
-## Step 5 — roster named agents
+## Step 5. Roster named agents {#step-5-roster-named-agents}
 
 Finally, assign **named** people to days and shifts with
 [`MinHoursRoster`](/guide/rostering). To keep the output readable, here is a
 small, self-contained roster (in practice you would feed the per-shift counts
-from Step 3). Note the banned shift and the preference being respected.
+from Step 4). Note the banned shift and the preference being respected.
 
 ```python
 from pyworkforce.rostering import MinHoursRoster
@@ -223,5 +226,6 @@ roster:
 - **scheduling** chose how many people per shift;
 - **rostering** assigned named people while honoring rules and preferences.
 
-From here, explore running [many scenarios at once](/guide/scenarios) to
-compare service-level targets, patience assumptions and more.
+Next, [stress-test your schedule](/guide/coverage-scenarios) against a higher
+demand forecast or [compare Erlang staffing scenarios](/guide/scenarios) across
+service-level and patience assumptions.

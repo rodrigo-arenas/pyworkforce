@@ -1,3 +1,8 @@
+---
+title: Contribute to PyWorkforce
+description: Set up a PyWorkforce checkout, run the Python and documentation checks, and find a first contribution.
+---
+
 # Contributing
 
 Contributions are welcome across code, examples, documentation, tests, and

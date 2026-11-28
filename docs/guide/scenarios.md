@@ -1,3 +1,8 @@
+---
+title: Compare Erlang Staffing Scenarios in Python
+description: Compare staffing, service levels, and caller patience across Erlang scenarios using parameter grids and pandas DataFrames.
+---
+
 # Tutorial: comparing scenarios with grids and DataFrames
 
 Planning rarely uses a single set of assumptions. The `Multi*` estimators
@@ -66,8 +71,8 @@ print(df[cols].round(4).to_string(index=False))
 ```
 
 As customers become more patient, fewer abandon, so the achieved service level
-drops slightly for the same staffing while the abandonment probability falls —
-useful when deciding how conservative your staffing should be.
+drops slightly at the same headcount. Compare both metrics when choosing a
+staffing target.
 
 ## Scalar metrics across positions
 

@@ -1,3 +1,8 @@
+---
+title: Python Recipes for Workforce Planning
+description: Copy runnable PyWorkforce examples for call center staffing, SIP trunk sizing, shift coverage, employee rostering, and breaks.
+---
+
 # Recipes
 
 Recipes are short, task-oriented snippets for common workforce planning jobs.

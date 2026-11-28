@@ -1,39 +1,44 @@
-# Erlang A (abandonment)
+---
+title: Erlang A in Python for Call Abandonment
+description: Estimate call center staffing with Erlang A. Use caller patience, service level, occupancy, and abandonment targets in a worked Python example.
+---
 
-Erlang C assumes customers wait forever. In real contact centers, people **hang
-up** if they wait too long. The **Erlang A** model (the M/M/c+M queue) adds an
-*abandonment* — or *patience* — rate: each waiting customer leaves after an
-exponentially distributed patience time with mean `patience`.
+# Erlang A in Python for Call Abandonment {#erlang-a-abandonment}
 
-Because some customers abandon, Erlang A typically needs **fewer** agents than
-Erlang C for the same service level.
+Erlang A estimates how many agents a contact center needs when callers may
+hang up before service. The M/M/c+M model gives each waiting caller an
+exponentially distributed patience time with mean `patience`. In the
+[Python example](#basic-usage), 100 calls in 30 minutes need 13 productive
+agents, or 19 scheduled agents at 30% shrinkage.
 
 ## How it is computed
 
 pyworkforce computes every Erlang A metric **exactly** from the stationary
-distribution of the underlying birth-death Markov chain — there are no
-closed-form approximations. The chain has:
+distribution of the underlying birth-death Markov chain. The birth rate
+$\lambda$ is the arrival rate. With $n$ callers in the system, the death rate is
 
-- birth rate $\lambda$ (arrival rate);
-- death rate $\min(n, c)\,\mu + \max(n - c, 0)\,\theta$ in state $n$,
+$$
+\min(n, c)\,\mu + \max(n - c, 0)\,\theta
+$$
 
-where $c$ is the number of servers, $\mu = 1/\text{AHT}$ the service rate and
-$\theta = 1/\text{patience}$ the abandonment rate. Abandonment keeps the queue
-finite, so the system is stable for **any** load.
+Here $c$ is the number of servers, $\mu = 1/\text{AHT}$ is the service rate per
+busy server, and $\theta = 1/\text{patience}$ is the abandonment rate per waiting
+caller. The first term counts service completions. The second counts callers
+leaving the queue. That departure rate rises as the queue grows, so the system
+is stable at any finite arrival rate with a positive abandonment rate.
 
 ::: tip Sanity check
-As `patience` grows large (infinitely patient customers) the Erlang A metrics
-converge to the Erlang C results. pyworkforce's test suite verifies this, and
+As `patience` grows, the Erlang A metrics converge to the Erlang C results
+when the equivalent [Erlang C](/guide/erlangc) queue is stable. pyworkforce's test suite verifies this, and
 also checks the analytic metrics against a Monte Carlo simulation.
 :::
 
 ## The queue system
 
-![Erlang A queue system — abandonment](../images/erlanga_queue_system.svg)
+![Erlang A callers wait for an agent when all agents are busy. They can abandon while waiting or leave after service.](../images/erlanga_queue_system.svg)
 
-Callers who wait beyond their patience leave the queue (dashed red arrow).
-The system remains stable at any load because abandonments prevent unlimited
-queue growth.
+The dashed branch shows callers who leave while waiting. Once service begins,
+they continue through to completion.
 
 ## Basic usage
 
@@ -51,11 +56,11 @@ print(erlang.required_positions(service_level=0.8,
 ```text
 {'raw_positions': 13,
  'positions': 19,
- 'service_level': 0.858...,
- 'occupancy': 0.750...,
- 'abandonment_probability': 0.025...,
- 'waiting_probability': 0.226...,
- 'average_speed_of_answer': 0.125...}
+ 'service_level': 0.8581777000307627,
+ 'occupancy': 0.7500282279741758,
+ 'abandonment_probability': 0.02496330363357157,
+ 'waiting_probability': 0.22579708404737525,
+ 'average_speed_of_answer': 0.12481651816785785}
 ```
 
 `required_positions` finds the smallest number of positions that meets **all**
@@ -100,8 +105,8 @@ erlang.service_level(positions=14, asa=30 / 60)
 | --- | --- | --- |
 | Customers abandon? | No | Yes |
 | Tends to | over-staff | realistic staffing |
-| Extra parameter | — | `patience` |
-| Extra outputs | — | abandonment probability, queue length |
+| Extra parameter | None | `patience` |
+| Extra outputs | None | abandonment probability, queue length |
 
 Use Erlang A when abandonment is material to your operation, and Erlang C as a
 conservative baseline.
@@ -112,5 +117,7 @@ conservative baseline.
 - Keep `asa`, `aht`, `interval` and `patience` in the same unit.
 - Set a `max_abandonment` target when abandonment is a business constraint, not
   just a modeling assumption.
-- Compare against Erlang C when you need a conservative upper-bound staffing
-  scenario.
+- Compare against [Erlang C](/guide/erlangc) when you need a conservative
+  staffing estimate.
+
+See the [Erlang A API reference](/api/queuing#erlanga) for all input and output fields.

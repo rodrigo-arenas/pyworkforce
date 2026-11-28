@@ -1,6 +1,14 @@
+---
+title: PyWorkforce Release Notes
+description: Track PyWorkforce releases and changes to queueing, shift coverage, scheduling, rostering, and solver compatibility.
+---
+
 # Release Notes
 
 ## Unreleased
+
+- Render guide equations at build time and improve documentation diagrams,
+  tutorial navigation, and page descriptions.
 
 - Use current OR-Tools CP-SAT methods when available, while retaining
   compatibility with older OR-Tools installs. Published Python support is unchanged.
@@ -61,20 +69,20 @@
 
 ### New features
 
-- **`pyworkforce.staffing.MultiSkillStaffing`** — minimum-cost agent-mix
+- **`pyworkforce.staffing.MultiSkillStaffing`**. Minimum-cost agent-mix
   optimiser for multi-skill contact-centre staffing. Given per-skill requirements
   (from `ErlangC` / `ErlangA`) and a catalogue of agent skill profiles, solves
   the integer programme that minimises total weighted headcount. Flexible
   (multi-skilled) agents count towards every skill they hold, so the solver
   automatically balances dedicated vs. flexible hiring. Supports an optional
   `max_agents` budget cap and is now exported from the `pyworkforce` root namespace.
-- **`pyworkforce.queuing.ErlangB`** / **`MultiErlangB`** — Erlang B (M/M/c/c)
+- **`pyworkforce.queuing.ErlangB`** / **`MultiErlangB`**. Erlang B (M/M/c/c)
   pure-loss queue for trunk and channel sizing. Models systems with no waiting
   room where blocked calls are shed. Provides `blocking_probability`,
   `achieved_occupancy` and `required_positions` (with `max_blocking` and
   `max_occupancy` targets). `MultiErlangB` sweeps a parameter grid in parallel,
   mirroring `MultiErlangC`.
-- **`pyworkforce.breaks.BreakScheduler`** — CP-SAT solver that assigns break
+- **`pyworkforce.breaks.BreakScheduler`**. CP-SAT solver that assigns break
   start times to agent slots within each shift while enforcing break windows
   (earliest start, latest end), preventing overlapping breaks on the same slot,
   and guaranteeing that simultaneous breaks never exceed the coverage slack.
@@ -89,17 +97,17 @@
 - Lowered `ortools` floor to `>=9.6` (all CP-SAT APIs in use are stable at
   this version; matches the conda-forge `ortools-python` feedstock).
 
-## 0.5.2 — *previous release*
+## 0.5.2 (previous release)
 
 ### New features
 
-- **`pyworkforce.queuing.ErlangA`** — M/M/c+M queue with customer abandonment.
+- **`pyworkforce.queuing.ErlangA`**. M/M/c+M queue with customer abandonment.
   All metrics computed exactly from the birth-death stationary distribution.
-- **`pyworkforce.queuing.MultiErlangA`** — parameter-grid variant of `ErlangA`.
-- **`pyworkforce.shifts`** — shift coverage builders (`shift_coverage_from_hours`,
+- **`pyworkforce.queuing.MultiErlangA`**. Parameter-grid variant of `ErlangA`.
+- **`pyworkforce.shifts`**. Shift coverage builders (`shift_coverage_from_hours`,
   `shift_coverage_from_spans`, `shift_coverage_from_periods`,
   `validate_shift_coverage`, `coverage_to_dataframe`).
-- **`pyworkforce.utils.results_to_dataframe`** — tidy DataFrames from `Multi*`
+- **`pyworkforce.utils.results_to_dataframe`**. Tidy DataFrames from `Multi*`
   results.
 - All estimators expose `get_params()`, a readable `repr()` and store their
   last result as `solution_`.

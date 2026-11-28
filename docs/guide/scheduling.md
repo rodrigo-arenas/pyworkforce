@@ -91,9 +91,9 @@ print(requirements.solve()["status"])
 }
 ```
 
-- `status` — `OPTIMAL`, `FEASIBLE` or `INFEASIBLE`.
-- `cost` — final objective value (`-1` when infeasible).
-- `resources_shifts` — resources to assign per day and shift.
+- `status`. `OPTIMAL`, `FEASIBLE` or `INFEASIBLE`.
+- `cost`. Final objective value (`-1` when infeasible).
+- `resources_shifts`. Resources to assign per day and shift.
 
 ## Weighting shifts (MinRequiredResources)
 

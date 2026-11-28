@@ -37,6 +37,11 @@ export default defineConfig({
   lastUpdated: true,
   srcExclude: ['README.md'],
 
+  markdown: {
+    math: true,
+    typographer: false,
+  },
+
   sitemap: docsVersion === 'stable' ? {
     hostname,
     transformItems: (items) => items

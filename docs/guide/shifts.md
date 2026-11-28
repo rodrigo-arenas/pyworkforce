@@ -1,3 +1,8 @@
+---
+title: Build Shift Coverage Arrays in Python
+description: Convert shift hours, disjoint spans, or explicit periods into coverage arrays, including shifts that cross midnight.
+---
+
 # Building shift coverage
 
 The scheduling solvers expect a `shifts_coverage` dictionary that maps each
@@ -76,7 +81,9 @@ coverage_to_dataframe(shifts_coverage)
 
 ## Feeding the schedulers
 
-The output plugs straight into the [scheduling](/guide/scheduling) solvers:
+Pass the coverage arrays from [From clock hours](#from-clock-hours) to a
+[scheduling solver](/guide/scheduling). This example uses two days of constant
+demand, with two people required each hour on the first day and three on the second.
 
 ```python
 from pyworkforce.scheduling import MinRequiredResources
@@ -84,7 +91,8 @@ from pyworkforce.scheduling import MinRequiredResources
 scheduler = MinRequiredResources(
     num_days=2, periods=24,
     shifts_coverage=shifts_coverage,
-    required_resources=required_resources,
+    required_resources=[[2] * 24, [3] * 24],
     max_period_concurrency=30, max_shift_concurrency=30,
 )
+print(scheduler.solve()["status"])  # OPTIMAL
 ```

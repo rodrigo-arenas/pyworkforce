@@ -1,10 +1,16 @@
-# Erlang B (loss systems)
+---
+title: Erlang B in Python for SIP Trunk and Channel Sizing
+description: Size SIP trunks and other systems without a waiting queue. Use Erlang B to calculate blocking probability and choose capacity in Python.
+---
+
+# Erlang B in Python for SIP Trunk and Channel Sizing {#erlang-b-loss-systems}
 
 In Erlang C and Erlang A, customers who arrive when all agents are busy
 **wait in a queue**. In some systems there is **no waiting room at all**: if
 every channel or trunk is occupied the call is rejected immediately and the
 customer must try again later. The **Erlang B** model (the M/M/c/c queue)
-describes these *pure-loss* systems.
+describes these *pure-loss* systems. The [Python example](#basic-usage) finds
+17 productive channels for a 2% blocking target at 10 Erlangs of offered traffic.
 
 ## When to use Erlang B
 
@@ -20,25 +26,31 @@ patience) or [Erlang A](/guide/erlanga) (finite patience) instead.
 
 ## The model
 
-![Erlang B loss system](../images/erlangb_loss_system.svg)
+![Erlang B sends an arrival straight to a free channel. If every channel is busy, the call is blocked because there is no queue.](../images/erlangb_loss_system.svg)
 
 Erlang B (M/M/c/c) makes three assumptions:
 
 - arrivals follow a **Poisson process**;
 - each call occupies exactly one trunk / channel for an exponentially distributed
   holding time;
-- there are exactly **c** channels and **no waiting room** — a call that finds
+- there are exactly **c** channels and **no waiting room**, so a call that finds
   all c channels busy is **blocked and lost**.
 
 The blocking probability is computed via the numerically stable recursion:
 
-$$B(0, A) = 1 \qquad B(n, A) = \frac{A \cdot B(n-1, A)}{n + A \cdot B(n-1, A)}$$
+$$
+\begin{aligned}
+B(0, A) &= 1 \\
+B(n, A) &= \frac{A \cdot B(n-1, A)}{n + A \cdot B(n-1, A)}
+\end{aligned}
+$$
 
 where $A = \text{transactions} / \text{interval} \times \text{AHT}$ is the
-offered traffic in Erlangs.
+offered traffic in Erlangs. With zero channels, every call is blocked. Each
+recursion step calculates the blocking probability with one more channel.
 
-Unlike Erlang C, the Erlang B system is **stable for any load** — excess traffic
-is simply blocked rather than allowed to grow the queue.
+The system is **stable at any finite load** because excess calls are blocked
+immediately.
 
 ## Basic usage
 
@@ -54,8 +66,8 @@ print(result)
 ```text
 {'raw_positions': 17,
  'positions': 25,
- 'blocking_probability': 0.0183...,
- 'occupancy': 0.937...}
+ 'blocking_probability': 0.012948875224726571,
+ 'occupancy': 0.5806183086913373}
 ```
 
 ::: tip Units
@@ -65,12 +77,12 @@ example above).
 
 ### What the result means
 
-- **`raw_positions`** — the minimum number of productive channels needed to stay
+- **`raw_positions`**. The minimum number of productive channels needed to stay
   within the `max_blocking` target.
-- **`positions`** — channels after accounting for shrinkage:
+- **`positions`**. Channels after accounting for shrinkage:
   `ceil(raw_positions / (1 − shrinkage))`.
-- **`blocking_probability`** — the achieved blocking probability at `raw_positions`.
-- **`occupancy`** — expected fraction of busy channels (carried traffic / channels).
+- **`blocking_probability`**. The achieved blocking probability at `raw_positions`.
+- **`occupancy`**. Expected fraction of busy channels (carried traffic / channels).
 
 ### Adding an occupancy cap
 
@@ -136,19 +148,19 @@ print(df[["transactions", "max_blocking", "raw_positions", "blocking_probability
 
 ```text
  transactions  max_blocking  raw_positions  blocking_probability
-           80          0.01             14              0.0098...
-           80          0.02             13              0.0190...
-          100          0.01             17              0.0095...
-          100          0.02             17              0.0095...
-          120          0.01             20              0.0099...
-          120          0.02             19              0.0191...
+           80          0.01             15              0.009101
+           80          0.02             14              0.017221
+          100          0.01             18              0.007142
+          100          0.02             17              0.012949
+          120          0.01             20              0.009796
+          120          0.02             19              0.016488
 ```
 
 ## Erlang B vs Erlang C vs Erlang A
 
 | | Erlang B | Erlang C | Erlang A |
 | --- | --- | --- | --- |
-| Waiting room? | **No** — blocked calls are lost | Yes — infinite queue | Yes — finite patience |
+| Waiting room? | No, calls are blocked | Yes, unlimited patience | Yes, finite patience |
 | Stable at any load? | Yes | No (`c > A` required) | Yes |
 | Key metric | blocking probability | service level | service level + abandonment |
 | Typical use | trunks, channels | call center headcount | call center headcount |
@@ -162,3 +174,5 @@ print(df[["transactions", "max_blocking", "raw_positions", "blocking_probability
   percentage integer.
 - Check occupancy as well as blocking when high utilization creates operational
   risk.
+
+See the [Erlang B API reference](/api/queuing#erlangb) for all methods and return values.

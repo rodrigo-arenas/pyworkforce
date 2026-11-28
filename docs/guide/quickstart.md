@@ -1,7 +1,13 @@
+---
+title: PyWorkforce Python Quickstart
+description: Run your first PyWorkforce examples for Erlang call center staffing, shift coverage, workforce scheduling, and employee rostering.
+---
+
 # Quick Start
 
-This page shows one small example from each module. Each snippet is
-self-contained and runnable.
+This quickstart starts with queue staffing and ends with a named roster.
+[Install PyWorkforce](/guide/installation) and run the snippets in order.
+The scheduling example uses the shift coverage defined in the previous step.
 
 ## Staffing a queue (Erlang C)
 
@@ -47,11 +53,11 @@ print(erlang.required_positions(service_level=0.8,
 ```text
 {'raw_positions': 13,
  'positions': 19,
- 'service_level': 0.858...,
- 'occupancy': 0.750...,
- 'abandonment_probability': 0.025...,
- 'waiting_probability': 0.226...,
- 'average_speed_of_answer': 0.125...}
+ 'service_level': 0.8581777000307627,
+ 'occupancy': 0.7500282279741758,
+ 'abandonment_probability': 0.02496330363357157,
+ 'waiting_probability': 0.22579708404737525,
+ 'average_speed_of_answer': 0.12481651816785785}
 ```
 
 ## Building shift coverage

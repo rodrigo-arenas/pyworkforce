@@ -1,7 +1,12 @@
+---
+title: Run Erlang Staffing Scenarios in Parallel
+description: Use MultiErlangC, MultiErlangA, and MultiErlangB to sweep queue model parameters and collect results in pandas.
+---
+
 # Running many scenarios with MultiErlang*
 
-The `MultiErlang*` classes — `MultiErlangC`, `MultiErlangA` and `MultiErlangB`
-— evaluate their respective Erlang model over **many parameter combinations at
+The `MultiErlang*` classes (`MultiErlangC`, `MultiErlangA` and `MultiErlangB`)
+evaluate their respective Erlang model over **many parameter combinations at
 once**.
 Its interface is inspired by scikit-learn's grid-search utilities: you provide
 a `param_grid` of constructor arguments, then call a method with an
@@ -74,13 +79,13 @@ for (erlang_params, method_params), result in zip(
 
 `MultiErlangB` mirrors `ErlangB` (loss queue):
 
-- `required_positions(arguments_grid)` — `arguments_grid` takes `max_blocking`
+- `required_positions(arguments_grid)`. `arguments_grid` takes `max_blocking`
   and optionally `max_occupancy`.
-- `blocking_probability(arguments_grid)` — `arguments_grid` takes `positions`.
-- `achieved_occupancy(arguments_grid)` — `arguments_grid` takes `positions`.
+- `blocking_probability(arguments_grid)`. `arguments_grid` takes `positions`.
+- `achieved_occupancy(arguments_grid)`. `arguments_grid` takes `positions`.
 
 ## Parallelism
 
 `n_jobs` controls the number of parallel workers (`-1` uses all CPUs, `1`
-disables parallelism — handy for debugging). `pre_dispatch` follows joblib's
+disables parallelism for debugging). `pre_dispatch` follows joblib's
 semantics. See the [joblib docs](https://joblib.readthedocs.io/) for details.

@@ -1,28 +1,47 @@
-# Multi-skill staffing
+---
+title: Multi-Skill Staffing Optimization in Python
+description: Find a minimum-cost mix of dedicated and cross-trained agents with MultiSkillStaffing. See the integer program and a worked example.
+---
 
-Real contact centres route contacts by skill — a **Billing** call can only be
+# Multi-Skill Staffing Optimization in Python {#multi-skill-staffing}
+
+Contact centers can route contacts by skill. A **Billing** call can only be
 handled by an agent who holds the Billing skill; a **Technical** call requires
 the Technical skill. Many agents are **multi-skilled** (flexible), so they can
 handle contacts of more than one type.
 
-Given per-skill staffing requirements — typically the `raw_positions` output of
-[Erlang C](/guide/erlangc) or [Erlang A](/guide/erlanga) — `MultiSkillStaffing`
+Use the productive positions from [Erlang C](/guide/erlangc) or
+[Erlang A](/guide/erlanga) as staffing requirements per skill. Then `MultiSkillStaffing`
 solves the integer programme that selects how many agents of each skill profile
 to hire so that every skill's demand is met at minimum total cost.
+In the [worked example](#basic-usage), two dedicated and three cross-trained
+agents meet both skill targets at a total cost of 6.5.
 
 ## The problem
 
-The optimisation model is:
+Let $n_s$ be the number of agents with profile $s$, $c_s$ the cost per agent
+with that profile, and $r_k$ the required headcount for skill $k$. Choose the
+headcounts that minimize total cost.
 
-$$\min_{n} \quad \sum_{s} \text{cost}_s \cdot n_s$$
+$$
+\min_{n} \sum_{s} c_s n_s
+$$
 
-$$\text{subject to} \quad \sum_{s\,:\,k \in \text{profile}(s)} n_s \geq \text{required}[k] \quad \forall\,k$$
+For each skill, add the headcounts of all profiles that cover it. Their sum
+must meet the skill's requirement.
 
-$$n_s \geq 0, \; \text{integer} \quad \forall\,s$$
+$$
+\sum_{s:\, k \in \text{profile}(s)} n_s \geq r_k
+$$
 
-A **profile** is a named set of skills. An agent with profile $s$ contributes to
-the coverage of every skill $k \in \text{profile}(s)$, so a flexible agent
-simultaneously fulfils requirements across all skills they hold.
+Each headcount is a nonnegative integer.
+
+$$
+n_s \in \mathbb{Z}_{\geq 0}
+$$
+
+A **profile** is a named set of skills. A cross-trained agent counts toward the
+coverage requirement for every skill in that profile.
 
 ## Basic usage
 
@@ -110,10 +129,9 @@ for entry in result["agents_per_profile"]:
 ```
 
 ```text
-Required: {'Billing': 13, 'Technical': 6}
-Total agents: 13  cost: 15.4
-  Billing_only        : 7
-  Flexible            : 6
+Required: {'Billing': 10, 'Technical': 10}
+Total agents: 10  cost: 14.0
+  Flexible            : 10
 ```
 
 ## Capping the total headcount
@@ -124,10 +142,10 @@ Pass `max_agents` to impose a hard budget on the total number of agents:
 ms = MultiSkillStaffing(
     skills=skills, profiles=profiles,
     required_positions=required,
-    max_agents=12,
+    max_agents=9,
 )
 result = ms.solve()
-print(result["status"])   # "INFEASIBLE" if 12 cannot cover all requirements
+print(result["status"])   # INFEASIBLE: each skill needs 10 agents
 ```
 
 ## Output structure
@@ -140,7 +158,7 @@ print(result["status"])   # "INFEASIBLE" if 12 cannot cover all requirements
 | `cost` | `float` | Objective value (weighted headcount); `−1` when infeasible |
 | `total_agents` | `int` | Sum of agents across all profiles; `−1` when infeasible |
 | `agents_per_profile` | `list[dict]` | One `{"profile", "agents"}` entry per profile |
-| `skill_coverage` | `dict` | `{"skill": n}` — agents covering each skill in the solution |
+| `skill_coverage` | `dict` | `{"skill": n}` gives the number of agents covering each skill |
 
 ## Defining profiles
 
@@ -164,11 +182,11 @@ integer programmes and typically solve in under a second at contact-centre scale
 
 ## See also
 
-- [Erlang C guide](/guide/erlangc) — sizing per-skill requirements
-- [Erlang A guide](/guide/erlanga) — requirements with abandonment
-- [Scheduling guide](/guide/scheduling) — placing the staffed mix across shifts
-- [End-to-end tutorial](/guide/end-to-end) — full planning pipeline
-- [API — Staffing](/api/staffing)
+- [Erlang C guide](/guide/erlangc) for sizing per-skill requirements
+- [Erlang A guide](/guide/erlanga) for requirements with abandonment
+- [Scheduling guide](/guide/scheduling) for allocating staff across shifts
+- [End-to-end tutorial](/guide/end-to-end) for the full planning workflow
+- [Staffing API reference](/api/staffing)
 
 ## Common pitfalls
 
