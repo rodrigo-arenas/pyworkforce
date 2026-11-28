@@ -10,7 +10,7 @@ import re
 import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import unquote, urljoin, urlparse
 from urllib.robotparser import RobotFileParser
 
 import pytest
@@ -251,3 +251,101 @@ def test_indexnow_rejects_urls_outside_stable_docs(tmp_path, monkeypatch, bad_ur
     monkeypatch.setattr(submit_indexnow, "urlopen", lambda *args, **kwargs: pytest.fail("Unexpected network request"))
     with pytest.raises(ValueError, match="Invalid stable documentation URL"):
         submit_indexnow.submit(tmp_path, BUILD / "root", tmp_path / "previous")
+
+
+@pytest.mark.parametrize(
+    ("guide", "inline", "display"),
+    [("erlanga", 5, 1), ("erlangb", 1, 1), ("erlangc", 0, 1), ("staffing", 5, 3)],
+)
+@pytest.mark.parametrize("version", ("stable", "development"))
+def test_equations_are_published_as_accessible_math(guide, inline, display, version):
+    html = (BUILD / version / "guide" / f"{guide}.html").read_text(encoding="utf-8")
+    equation_tags = re.findall(r"<math\b[^>]*>", html)
+    assert len(equation_tags) == inline + display
+    assert sum('display="block"' in tag for tag in equation_tags) == display
+    assert not re.search(r"\$\$|\\(?:frac|lambda|theta|geq)\b", html.split("</main>", 1)[0])
+    assert "<merror" not in html and "data-mjx-error" not in html
+
+
+def test_documentation_has_no_em_dashes():
+    sources = [
+        DOCS / "README.md",
+        DOCS.parent / "README.md",
+        DOCS.parent / "CONTRIBUTING.md",
+        *(DOCS / page for page in PAGES),
+        *(DOCS / ".vitepress").glob("config.*"),
+        *(path for path in (DOCS / ".vitepress" / "theme").rglob("*") if path.is_file()),
+        *(DOCS / "scripts").glob("*.mjs"),
+        *(DOCS / "images").glob("*.svg"),
+        *(DOCS / "public").rglob("*.svg"),
+    ]
+    artifacts = [
+        path
+        for version in ("stable", "development", "root")
+        for path in (BUILD / version).rglob("*")
+        if path.suffix in {".html", ".svg", ".xml"}
+    ]
+    pattern = re.compile(r"\u2014|&mdash;?|&#0*8212;?|&#x0*2014;?", re.IGNORECASE)
+    violations = []
+    for path in [*sources, *artifacts]:
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            if pattern.search(line):
+                violations.append(f"{path}:{number}")
+    assert not violations, "\n".join(violations)
+
+
+def test_stable_pages_have_distinct_titles_and_descriptions():
+    titles = set()
+    descriptions = set()
+    for source in PAGES:
+        html = (BUILD / "stable" / source.with_suffix(".html")).read_text(encoding="utf-8")
+        title = re.search(r"<title>([^<]+)</title>", html).group(1)
+        description = re.search(r'name="description" content="([^"]+)"', html).group(1)
+        assert title not in titles, source
+        assert description not in descriptions, source
+        titles.add(title)
+        descriptions.add(description)
+
+
+class DocumentLinks(HTMLParser):
+    def __init__(self, html):
+        super().__init__()
+        self.ids = set()
+        self.links = set()
+        self.feed(html)
+
+    def handle_starttag(self, tag, attributes):
+        attributes = dict(attributes)
+        if "id" in attributes:
+            self.ids.add(attributes["id"])
+        if tag == "a" and "href" in attributes:
+            self.links.add(attributes["href"])
+        if tag == "img" and "src" in attributes:
+            self.links.add(attributes["src"])
+
+
+def test_internal_links_fragments_and_images_resolve():
+    pages = {
+        f"/{version}/{page_path(source)}": DocumentLinks(
+            (BUILD / version / source.with_suffix(".html")).read_text(encoding="utf-8")
+        )
+        for version in ("stable", "development")
+        for source in PAGES
+    }
+    failures = []
+    for path, page in pages.items():
+        for link in page.links:
+            target = urlparse(urljoin(f"{SITE}{path}", link))
+            if target.netloc != urlparse(SITE).netloc or target.scheme != "https":
+                continue
+            if target.path == "/":
+                continue
+            target_path = unquote(target.path)
+            target_page = pages.get(target_path)
+            if target_page is not None:
+                valid = not target.fragment or unquote(target.fragment) in target_page.ids
+            else:
+                valid = (BUILD / target_path.lstrip("/")).is_file()
+            if not valid:
+                failures.append(f"{path} -> {link}")
+    assert not failures, "\n".join(sorted(failures))

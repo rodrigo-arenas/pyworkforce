@@ -1,101 +1,54 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="760" height="526" viewBox="0 0 760 526"
-     role="img" aria-labelledby="title description" font-family="DejaVu Sans, Arial, sans-serif">
-  <title id="title">How the PyWorkforce planning tools fit together</title>
-  <desc id="description">Erlang A and C can turn queue traffic into agent requirements. Erlang B sizes channels.
-    Per-skill requirements can be used separately to choose a skill mix. Shift scheduling uses staffing
-    requirements and shift coverage to produce counts by shift and day. A solved plan can be checked
-    against other forecasts. Shift counts feed named rostering and anonymous break scheduling independently.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="596" viewBox="0 0 520 596" role="img" aria-labelledby="title description">
+  <title id="title">From demand to staffed shifts</title>
+  <desc id="description">Demand forecasts can feed Erlang A or C to estimate agents per period. A separate, optional skill-mix decision uses per-skill targets. Shift scheduling turns period demand and coverage into people per shift. Review period shortfalls, then use the shift counts independently for named rostering and slot-level break scheduling.</desc>
+  <style>
+    svg { --paper: #faf4e8; --ink: #242924; --note: #484d45; --rule: #867968; --exit: #913d2b; }
+    @media (prefers-color-scheme: dark) {
+      svg { --paper: #252822; --ink: #f6eddc; --note: #dad0bd; --rule: #a39882; --exit: #ffae95; }
+    }
+    .paper { fill: var(--paper); }
+    .ink { fill: var(--ink); }
+    .note { fill: var(--note); font: 23px system-ui, sans-serif; }
+    .label { fill: var(--ink); font: 600 28px Georgia, serif; }
+    .line { fill: none; stroke: var(--ink); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+    .rule { fill: none; stroke: var(--rule); stroke-width: 1.2; }
+    .branch { fill: none; stroke: var(--exit); stroke-width: 2.8; stroke-dasharray: 7 6; stroke-linecap: round; }
+    .exit { fill: var(--exit); }
+  </style>
   <defs>
-    <marker id="arrow" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
-      <path d="m1 1 4 2.5L1 6" fill="none" stroke="#526683" stroke-width="1.25" stroke-linejoin="round"/>
+    <marker id="arrow" viewBox="0 0 9 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+      <path class="ink" d="M0 0 9 5 0 10 2 5Z"/>
     </marker>
-    <pattern id="schedule-grid" width="19" height="19" patternUnits="userSpaceOnUse">
-      <path d="M19 0H0v19" fill="none" stroke="#7182af" stroke-width=".8" opacity=".35"/>
-    </pattern>
+    <marker id="branch-arrow" viewBox="0 0 9 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+      <path class="exit" d="M0 0 9 5 0 10 2 5Z"/>
+    </marker>
   </defs>
-  <rect x="1" y="1" width="758" height="524" rx="19" fill="#f7f8fb" stroke="#d5dae5"/>
-
-  <!-- An optional per-skill branch, and the two independent uses of shift counts. -->
-  <g fill="none" stroke="#526683" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)">
-    <path d="M353 90h50" stroke-dasharray="4 4"/>
-    <path d="M187 156v50"/>
-    <path d="M380 321v37H187v22"/>
-    <path d="M380 358h193v22"/>
+  <rect class="paper" width="520" height="596"/>
+  <path class="rule" d="M24 21H496 M24 573H496"/>
+  <path class="line" d="M63 95v148" marker-end="url(#arrow)"/>
+  <path class="branch" d="M69 119q39 48 132 48" marker-end="url(#branch-arrow)"/>
+  <path class="line" d="M63 300v94q0 15 16 15h172"/>
+  <path class="line" d="M251 409H143q-12 0-12 12v7" marker-end="url(#arrow)"/>
+  <path class="line" d="M251 409h101q12 0 12 12v7" marker-end="url(#arrow)"/>
+  <path class="rule" d="M92 322h381"/>
+  <g class="line">
+    <path d="M48 69l7 1 7-15 8 27 8-13 8 1"/>
+    <path d="M51 260h24v27H51zM51 269h24M57 257v7m12-7v7m-12 12h10"/>
+    <path d="M123 446a8 8 0 1 1 16 0 8 8 0 0 1-16 0Zm-7 25c1-10 7-14 15-14s14 4 15 14"/>
+    <path d="M351 450a13 13 0 1 1 26 0 13 13 0 0 1-26 0Zm13-7v8l5 3"/>
   </g>
-  <g fill="#465978" font-size="15">
-    <text x="202" y="187">Agents per period</text>
-    <text x="395" y="347">People per shift and day</text>
-  </g>
-
-  <!-- Queue sizing -->
-  <rect x="20" y="20" width="333" height="136" rx="14" fill="#fff" stroke="#c7d2e4"/>
-  <g transform="translate(38 37)" fill="none" stroke="#3b58ac" stroke-width="2.4" stroke-linecap="round">
-    <rect width="34" height="34" rx="9" fill="#eaf0ff" stroke="none"/>
-    <path d="M6 24h5v-7h5V9h5v10h7"/>
-  </g>
-  <text x="83" y="63" font-size="25" font-weight="bold" fill="#1d2b48">Queue sizing</text>
-  <g font-size="18" fill="#384965">
-    <text x="38" y="100">Erlang A / C size agent teams.</text>
-    <text x="38" y="128">Erlang B sizes channels.</text>
-  </g>
-
-  <!-- Skill mix -->
-  <rect x="407" y="20" width="333" height="136" rx="14" fill="#fffaf4" stroke="#dbccb9"/>
-  <g transform="translate(425 37)">
-    <rect width="34" height="34" rx="9" fill="#f7e8d6"/>
-    <g fill="#a86232"><circle cx="12" cy="12" r="4"/><circle cx="22" cy="12" r="4"/>
-      <rect x="8" y="19" width="18" height="7" rx="3.5"/></g>
-  </g>
-  <text x="470" y="63" font-size="25" font-weight="bold" fill="#1d2b48">Skill mix</text>
-  <g font-size="18" fill="#55463c">
-    <text x="425" y="100">Choose a minimum-cost mix</text>
-    <text x="425" y="128">for per-skill staffing needs.</text>
-  </g>
-  <text x="719" y="60" text-anchor="end" font-size="15" fill="#81502f">optional</text>
-
-  <!-- Scheduling and inspection of the same solved plan -->
-  <rect x="20" y="212" width="720" height="109" rx="14" fill="#243760"/>
-  <rect x="36" y="227" width="76" height="77" rx="9" fill="#304673"/>
-  <rect x="36" y="227" width="76" height="77" rx="9" fill="url(#schedule-grid)"/>
-  <g stroke-linecap="round" stroke-width="7">
-    <path d="M46 247h29" stroke="#f1b083"/>
-    <path d="M57 265h33" stroke="#a8c4ff"/>
-    <path d="M73 283h28" stroke="#dfe9ff"/>
-  </g>
-  <text x="129" y="253" font-size="26" font-weight="bold" fill="#fff">Shift scheduling</text>
-  <g font-size="17" fill="#e0e8f7">
-    <text x="129" y="280">Match period demand</text>
-    <text x="129" y="302">to shift coverage.</text>
-  </g>
-  <path d="M426 232v68" stroke="#687b9f"/>
-  <text x="449" y="252" font-size="20" font-weight="bold" fill="#ffceaa">Inspect coverage</text>
-  <g font-size="17" fill="#e0e8f7">
-    <text x="449" y="280">Compare forecasts and rank</text>
-    <text x="449" y="302">shortfalls by day and period.</text>
-  </g>
-
-  <!-- Independent downstream tools -->
-  <rect x="20" y="387" width="333" height="119" rx="14" fill="#fff" stroke="#c7d2e4"/>
-  <g transform="translate(38 401)">
-    <rect width="34" height="34" rx="9" fill="#eaf0ff"/>
-    <circle cx="17" cy="12" r="4.5" fill="none" stroke="#3b58ac" stroke-width="2.2"/>
-    <path d="M8 26c0-10 18-10 18 0" fill="none" stroke="#3b58ac" stroke-width="2.2" stroke-linecap="round"/>
-  </g>
-  <text x="83" y="427" font-size="25" font-weight="bold" fill="#1d2b48">Rostering</text>
-  <g font-size="17" fill="#384965">
-    <text x="38" y="460">Assign people to shifts and days.</text>
-    <text x="38" y="486">Keep shifts consistent by block.</text>
-  </g>
-  <rect x="407" y="387" width="333" height="119" rx="14" fill="#fff" stroke="#c7d2e4"/>
-  <g transform="translate(425 401)">
-    <rect width="34" height="34" rx="9" fill="#eaf0ff"/>
-    <g fill="none" stroke="#3b58ac" stroke-width="2.2" stroke-linecap="round">
-      <circle cx="17" cy="17" r="9"/><path d="M17 11v6l4 2"/>
-    </g>
-  </g>
-  <text x="470" y="427" font-size="25" font-weight="bold" fill="#1d2b48">Break scheduling</text>
-  <g font-size="17" fill="#384965">
-    <text x="425" y="460">Time breaks for slots on a shift.</text>
-    <text x="425" y="486">Maintain minimum coverage.</text>
-  </g>
+  <text class="label" x="98" y="61">Size the queue</text>
+  <text class="note" x="98" y="91">Agents needed per period</text>
+  <text class="label" x="215" y="157">Optional skill mix</text>
+  <text class="note" x="215" y="188">Use targets per skill</text>
+  <text class="label" x="98" y="269">Schedule shifts</text>
+  <text class="note" x="98" y="299">People per shift and day</text>
+  <text class="label" x="98" y="358">Check coverage</text>
+  <text class="note" x="98" y="387">Find gaps by day and period</text>
+  <text class="label" x="32" y="487">Roster people</text>
+  <text class="note" x="32" y="519">Assign names</text>
+  <text class="note" x="32" y="546">to shifts and days</text>
+  <text class="label" x="276" y="487">Schedule breaks</text>
+  <text class="note" x="276" y="519">Place breaks for</text>
+  <text class="note" x="276" y="546">each staffed slot</text>
 </svg>

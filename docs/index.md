@@ -52,7 +52,12 @@ features:
 
 ## Planning pipeline
 
-![Queue sizing and optional skill-mix planning, shift scheduling and coverage analysis, then independent rostering and break scheduling.](./images/planning_pipeline.svg)
+![Queue sizing estimates agents per period. An optional skill-mix decision uses per-skill targets. Shift counts support coverage analysis, named rostering, and break scheduling.](./images/planning_pipeline.svg)
+
+Start with the [end-to-end planning tutorial](/guide/end-to-end) to turn a call
+forecast into shift counts. Use [coverage analysis](/guide/coverage-scenarios)
+to find shortfalls before moving to [rostering](/guide/rostering) or
+[break scheduling](/guide/breaks). Both use the counts by shift and day.
 
 pyworkforce is useful beyond contact centers: healthcare staffing, retail
 operations, logistics, support teams, service desks and field operations all

@@ -14,7 +14,12 @@ npm run docs:build    # build the static site into .vitepress/dist
 npm run docs:preview  # preview the built site
 ```
 
-## Crawl-signal checks
+## Documentation checks
+
+VitePress renders inline `$...$` and display `$$...$$` with MathJax during the
+build. Put display delimiters on their own lines and explain the symbols in
+nearby prose. Use ordinary punctuation in prose; the build checks reject em
+dashes and their HTML entity forms in sources and rendered pages.
 
 The focused artifact tests require Python with pytest and the installed Node
 dependencies. From this directory, build both modes sequentially into ignored
@@ -53,15 +58,16 @@ can still notify removed URLs.
 
 ## Documentation files
 
-- `index.md` — landing page.
-- `guide/` — narrative guides (queuing, scheduling, rostering, shifts).
-- `api/` — API reference.
-- `release-notes.md` — changelog.
-- `.vitepress/config.mjs` — site configuration and sidebar.
+- `index.md`. Landing page.
+- `guide/`. Narrative guides (queuing, scheduling, rostering, shifts).
+- `api/`. API reference.
+- `release-notes.md`. Changelog.
+- `.vitepress/config.mjs`. Site configuration and sidebar.
 
 ## Deployment
 
-Pushes to `main` that touch `docs/**` trigger the
-`.github/workflows/docs.yml` workflow, which builds the site and deploys it to
-GitHub Pages. Enable Pages once in the repository settings with
+Pushes to `main` publish development docs and release tags publish stable
+docs through `.github/workflows/docs.yml` on GitHub Pages. The stable URLs
+are listed in the sitemap and development pages use `noindex,follow` so they
+can be crawled for that directive. Enable Pages once in the repository settings with
 **Settings → Pages → Build and deployment → Source: GitHub Actions**.

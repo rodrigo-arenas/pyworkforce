@@ -1,8 +1,9 @@
 ---
+title: Coverage and Staffing Plotting API Reference
 description: Explore PyWorkforce coverage and staffing curves with optional Matplotlib plotting functions that return composable Axes objects.
 ---
 
-# API — Plotting
+# Coverage and Staffing Plotting API Reference {#api-plotting}
 
 `pyworkforce.plotting` provides functions for inspecting workforce results.
 Install `pyworkforce[plot]` to create charts. Each function returns the

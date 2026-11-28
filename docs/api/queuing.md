@@ -1,4 +1,9 @@
-# API — Queuing
+---
+title: Queueing API Reference
+description: Look up ErlangC, ErlangA, ErlangB, their parallel scenario utilities, and the methods for staffing and queue performance.
+---
+
+# Queueing API Reference {#api-queuing}
 
 `pyworkforce.queuing`
 
@@ -13,15 +18,15 @@ queue, no abandonment.
 
 **Parameters**
 
-- **transactions** (`float`) — transactions arriving in the interval.
-- **aht** (`float`) — average handle time.
-- **asa** (`float`) — target average speed of answer.
-- **interval** (`float`) — interval length.
-- **shrinkage** (`float`, default `0.0`) — unavailable fraction, in `[0, 1)`.
+- **transactions** (`float`). Transactions arriving in the interval.
+- **aht** (`float`). Average handle time.
+- **asa** (`float`). Target average speed of answer.
+- **interval** (`float`). Interval length.
+- **shrinkage** (`float`, default `0.0`). Unavailable fraction, in `[0, 1)`.
 
 **Attributes**
 
-- **intensity** (`float`) — offered load in Erlangs.
+- **intensity** (`float`). Offered load in Erlangs.
 
 **Methods**
 
@@ -51,9 +56,11 @@ ErlangA(transactions, aht, asa, interval, patience, shrinkage=0.0)
 Erlang A (M/M/c+M) queue with customer abandonment. All metrics are computed
 exactly from the birth-death stationary distribution.
 
-**Parameters** — as `ErlangC`, plus:
+**Parameters**
 
-- **patience** (`float`) — mean time before a waiting customer abandons.
+Shares the `ErlangC` parameters and also accepts `patience`.
+
+- **patience** (`float`). Mean time before a waiting customer abandons.
 
 **Methods**
 
@@ -80,10 +87,10 @@ Evaluate `ErlangC` over a grid of parameters in parallel.
 
 **Parameters**
 
-- **param_grid** (`dict`) — `ErlangC` constructor arguments, each mapped to a
+- **param_grid** (`dict`). `ErlangC` constructor arguments, each mapped to a
   list of values.
-- **n_jobs** (`int`, default `2`) — parallel workers (`-1` = all CPUs).
-- **pre_dispatch** (`str`, default `'2 * n_jobs'`) — joblib pre-dispatch.
+- **n_jobs** (`int`, default `2`). Parallel workers (`-1` = all CPUs).
+- **pre_dispatch** (`str`, default `'2 * n_jobs'`). Joblib pre-dispatch.
 
 **Methods** (each takes an `arguments_grid` dict and returns a list of results)
 
@@ -95,7 +102,7 @@ Evaluate `ErlangC` over a grid of parameters in parallel.
 **Attributes** (set after the matching method runs, aligned with results)
 
 - `required_positions_params`, `service_level_params`,
-  `waiting_probability_params`, `achieved_occupancy_params` — lists of
+  `waiting_probability_params`, and `achieved_occupancy_params` store lists of
   `(erlang_params, method_params)` tuples.
 
 See the [MultiErlangC guide](/guide/multierlang).
@@ -132,20 +139,20 @@ ErlangB(transactions, aht, interval, shrinkage=0.0)
 ```
 
 Erlang B (M/M/c/c) pure-loss queue: Poisson arrivals, exponential holding
-times, **no waiting room** — a call that finds all channels busy is blocked and
+times and **no waiting room**. A call that finds all channels busy is blocked and
 lost. The blocking probability is computed via the numerically stable Erlang B
 recursion.
 
 **Parameters**
 
-- **transactions** (`float`) — calls arriving in the interval.
-- **aht** (`float`) — average holding time (same unit as `interval`).
-- **interval** (`float`) — interval length.
-- **shrinkage** (`float`, default `0.0`) — unavailable fraction, in `[0, 1)`.
+- **transactions** (`float`). Calls arriving in the interval.
+- **aht** (`float`). Average holding time (same unit as `interval`).
+- **interval** (`float`). Interval length.
+- **shrinkage** (`float`, default `0.0`). Unavailable fraction, in `[0, 1)`.
 
 **Attributes**
 
-- **intensity** (`float`) — offered traffic in Erlangs.
+- **intensity** (`float`). Offered traffic in Erlangs.
 
 **Methods**
 
@@ -170,10 +177,10 @@ Evaluate `ErlangB` over a grid of parameters in parallel. Interface mirrors
 
 **Parameters**
 
-- **param_grid** (`dict`) — `ErlangB` constructor arguments, each mapped to a
+- **param_grid** (`dict`). `ErlangB` constructor arguments, each mapped to a
   list of values.
-- **n_jobs** (`int`, default `2`) — parallel workers (`-1` = all CPUs).
-- **pre_dispatch** (`str`, default `'2 * n_jobs'`) — joblib pre-dispatch.
+- **n_jobs** (`int`, default `2`). Parallel workers (`-1` = all CPUs).
+- **pre_dispatch** (`str`, default `'2 * n_jobs'`). Joblib pre-dispatch.
 
 **Methods** (each takes an `arguments_grid` dict and returns a list of results)
 
@@ -184,7 +191,7 @@ Evaluate `ErlangB` over a grid of parameters in parallel. Interface mirrors
 **Attributes** (set after the matching method runs, aligned with results)
 
 - `required_positions_params`, `blocking_probability_params`,
-  `achieved_occupancy_params` — lists of `(erlang_params, method_params)` tuples.
+  `achieved_occupancy_params` store lists of `(erlang_params, method_params)` tuples.
 
 See the [Erlang B guide](/guide/erlangb).
 

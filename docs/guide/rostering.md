@@ -1,3 +1,8 @@
+---
+title: Employee Rostering in Python with OR-Tools
+description: Assign named employees to shifts with MinHoursRoster. Set required headcount, availability, rest days, preferences, and shift blocks.
+---
+
 # Rostering
 
 Rostering is the final planning step: assign **named** resources (specific
@@ -74,15 +79,15 @@ works and who rests:
 
 ## Rules in detail
 
-- **`banned_shifts`** — each entry
+- **`banned_shifts`**. Each entry
   `{"resource": ..., "shift": ..., "day": ...}` forbids that exact assignment.
-- **`non_sequential_shifts`** — each entry
+- **`non_sequential_shifts`**. Each entry
   `{"origin": ..., "destination": ...}` prevents `destination` from being
   worked the day after `origin` (e.g. no Morning right after a Night).
-- **`resources_preferences`** — each entry `{"resource": ..., "shift": ...}`
+- **`resources_preferences`**. Each entry `{"resource": ..., "shift": ...}`
   marks a preferred shift; preferences reduce the effective cost of those
   assignments.
-- **`resources_prioritization`** — each entry `{"resource": ..., "weight": ...}`
+- **`resources_prioritization`**. Each entry `{"resource": ..., "weight": ...}`
   scales how strongly a resource's preferences are honored.
 
 ## Keep the same shift through a day off

@@ -1,7 +1,7 @@
 # Contributing to pyworkforce
 
 Thanks for your interest in improving pyworkforce! Contributions of all kinds
-are welcome — bug reports, feature requests, documentation and code. This guide
+are welcome, including bug reports, feature requests, documentation and code. This guide
 walks through setting up a local environment and the checks we run.
 
 ## Table of contents

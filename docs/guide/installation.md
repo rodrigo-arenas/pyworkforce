@@ -1,3 +1,8 @@
+---
+title: Install PyWorkforce
+description: Install PyWorkforce from PyPI or conda-forge, add optional plotting support, and verify your Python installation.
+---
+
 # Installation
 
 pyworkforce supports **Python 3.12, 3.13 and 3.14**.

@@ -1,4 +1,9 @@
-# API — Shifts
+---
+title: Shift Coverage API Reference
+description: Look up functions to build and validate shift coverage arrays and convert them to pandas DataFrames.
+---
+
+# Shift Coverage API Reference {#api-shifts}
 
 `pyworkforce.shifts`
 

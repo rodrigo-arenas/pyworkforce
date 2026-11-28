@@ -1,3 +1,8 @@
+---
+title: Schedule Employee Breaks with Coverage Constraints
+description: Place breaks in staffed shifts using BreakScheduler and OR-Tools while preserving minimum coverage in every period.
+---
+
 # Break scheduling
 
 After the [scheduling step](/guide/scheduling) you know how many agents work
@@ -139,8 +144,8 @@ Each `break_schedule` entry has:
 ## Coverage guarantee
 
 The solver enforces that at every period the number of agents **on break** is at
-most `total_scheduled − min_coverage`. If no feasible assignment exists — for
-example because `min_coverage` is set too high — the result status is
+most `total_scheduled − min_coverage`. If no feasible assignment exists (for
+example, because `min_coverage` is set too high), the result status is
 `"INFEASIBLE"`.
 
 ::: tip Setting min_coverage
