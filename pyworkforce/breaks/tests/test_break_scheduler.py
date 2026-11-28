@@ -468,3 +468,32 @@ def test_coverage_preserves_precision_for_unsigned_headcounts():
     assert report["shortfall"].tolist() == [maximum, maximum - 1]
     assert report["scheduled"].dtype == np.dtype("int64")
     assert scheduler.coverage()["required"].dtype == np.dtype("int64")
+
+
+@pytest.mark.parametrize("minimum, status", [([0, 0], "OPTIMAL"), ([1, 0], "INFEASIBLE")])
+def test_unsigned_break_duration_enforces_minimum_coverage(minimum, status):
+    scheduler = BreakScheduler(
+        num_days=1,
+        periods=2,
+        shifts_coverage={"Short": [1, 1]},
+        scheduled_resources={"Short": [1]},
+        breaks=[{"name": "Rest", "duration_periods": np.uint64(2),
+                 "min_start_after": np.uint64(0), "max_end_before": np.uint64(0)}],
+        min_coverage=[minimum],
+    )
+
+    assert scheduler.solve()["status"] == status
+
+
+@pytest.mark.parametrize("field", ["min_start_after", "max_end_before"])
+def test_unsigned_break_offset_cannot_wrap_to_fit_the_shift(field):
+    offset = np.uint64(np.iinfo(np.uint64).max)
+    with pytest.raises(ValueError, match="cannot fit"):
+        BreakScheduler(
+            num_days=1,
+            periods=2,
+            shifts_coverage={"Short": [1, 1]},
+            scheduled_resources={"Short": [1]},
+            breaks=[{"name": "Rest", "duration_periods": 1, field: offset}],
+            min_coverage=[[0, 0]],
+        )

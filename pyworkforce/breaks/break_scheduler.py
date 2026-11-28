@@ -152,9 +152,9 @@ class BreakScheduler(BaseWorkforce):
                 raise ValueError(f"shift '{s}' has no active periods in shifts_coverage")
             s_len = covered[-1] - covered[0] + 1
             for b in breaks:
-                min_after = b.get("min_start_after", 0)
-                max_before = b.get("max_end_before", 0)
-                dur = b["duration_periods"]
+                min_after = index(b.get("min_start_after", 0))
+                max_before = index(b.get("max_end_before", 0))
+                dur = index(b["duration_periods"])
                 if min_after + max_before + dur > s_len:
                     raise ValueError(
                         f"break '{b['name']}' (duration={dur}, min_start_after={min_after}, "
@@ -211,6 +211,7 @@ class BreakScheduler(BaseWorkforce):
             [int(count) if isinstance(count, Integral) else count for count in row]
             for row in self.min_coverage
         ]
+        break_durations = {b["name"]: index(b["duration_periods"]) for b in self.breaks}
 
         total_scheduled = [[0] * self.periods for _ in range(self.num_days)]
         for s, cov in self.shifts_coverage.items():
@@ -229,17 +230,17 @@ class BreakScheduler(BaseWorkforce):
                         f"total scheduled={sched_at_p} at day={d}, period={p}"
                     )
 
-        break_by_name = {b["name"]: b for b in self.breaks}
         start_domains = {}
         for s, cov in self.shifts_coverage.items():
             if not any(count > 0 for count in scheduled_resources[s]):
                 continue
             active = [p for p, value in enumerate(cov) if value == 1]
             inactive_counts = list(accumulate((value != 1 for value in cov), initial=0))
-            for b_name, b in break_by_name.items():
-                dur = b["duration_periods"]
-                earliest = active[0] + b.get("min_start_after", 0)
-                latest = active[-1] - b.get("max_end_before", 0) - dur + 1
+            for b in self.breaks:
+                b_name = b["name"]
+                dur = break_durations[b_name]
+                earliest = active[0] + index(b.get("min_start_after", 0))
+                latest = active[-1] - index(b.get("max_end_before", 0)) - dur + 1
                 # Equal prefix counts mean the entire break is active.
                 starts = [p for p in range(earliest, latest + 1) if inactive_counts[p] == inactive_counts[p + dur]]
                 if not starts:
@@ -256,9 +257,7 @@ class BreakScheduler(BaseWorkforce):
                 for i in range(n_slots):
                     slot_ivars = []
 
-                    for b in self.breaks:
-                        b_name = b["name"]
-                        dur = b["duration_periods"]
+                    for b_name, dur in break_durations.items():
                         domain, valid_lo, valid_hi = start_domains[s, b_name]
 
                         key = (s, d, i, b_name)
@@ -286,9 +285,7 @@ class BreakScheduler(BaseWorkforce):
                     if cov[p] != 1:
                         continue
                     for i in range(scheduled_resources[s][d]):
-                        for b in self.breaks:
-                            b_name = b["name"]
-                            dur = b["duration_periods"]
+                        for b_name, dur in break_durations.items():
                             key = (s, d, i, b_name)
                             start_var = start_vars[key]
                             _, valid_lo, valid_hi = start_domains[s, b_name]
@@ -349,7 +346,7 @@ class BreakScheduler(BaseWorkforce):
             break_schedule = []
             on_break = np.zeros((self.num_days, self.periods), dtype=np.int64)
             for (s, d, i, b_name), start_var in start_vars.items():
-                dur = break_by_name[b_name]["duration_periods"]
+                dur = break_durations[b_name]
                 start_val = method(solver, "value")(start_var)
                 on_break[d, start_val:start_val + dur] += 1
                 break_schedule.append({

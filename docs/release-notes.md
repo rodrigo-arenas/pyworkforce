@@ -29,6 +29,8 @@ description: Track PyWorkforce releases and changes to queueing, shift coverage,
 
 - Breaks stay within active periods of a shift, including shifts with gaps.
   A positive coverage minimum is checked even at periods with zero scheduled staff.
+- Break durations and offsets supplied as NumPy unsigned integers no longer
+  overflow while checking shift boundaries or minimum coverage.
 - The shift and break schedulers validate that shift coverage masks are binary.
 - Corrected `non_sequential_shifts` to block each specified next-day pair.
   Previously a ban on Night followed by Early could also reject two consecutive
