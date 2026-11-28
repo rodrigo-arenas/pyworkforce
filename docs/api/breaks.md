@@ -1,6 +1,6 @@
 ---
 title: Break Scheduling API Reference
-description: Look up BreakScheduler inputs, break windows, per-period minimum coverage, solver options, and returned break assignments.
+description: Look up BreakScheduler inputs, break windows, per-period minimum coverage, and headcounts available after breaks.
 ---
 
 # Break Scheduling API Reference {#api-breaks}
@@ -47,7 +47,8 @@ non-overlap, and coverage constraints.
   - `max_end_before` (`int`, default `0`). Periods remaining in the shift after
     the break must finish.
 - **min_coverage** (`list`). 2-D array `[num_days][periods]` giving the minimum agents
-  that must remain available (not on break) at each period.
+  that must remain available at each period. `solve()` raises `ValueError` when
+  the minimum exceeds scheduled staffing, including in periods with zero staff.
 - **max_search_time** (`float`, default `120.0`). Maximum solver wall-clock
   time in seconds.
 - **num_search_workers** (`int`, default `2`). Number of parallel search workers.
@@ -68,7 +69,17 @@ non-overlap, and coverage constraints.
     infeasible).
   - `break_schedule` (`list[dict]`). One entry per `(shift, day, slot, break)`.
     Each entry contains `shift`, `day`, `slot`, `break_name`, `start_period`
-    (inclusive) and `end_period` (exclusive).
+    (inclusive) and `end_period` (exclusive). The entire break falls within
+    active periods.
+
+- `coverage(required_resources=None)`
+
+  Return a pandas DataFrame with `day`, `period`, `required`, `scheduled`,
+  `on_break`, `available` and `shortfall` from the most recent solve.
+  Its status must be `OPTIMAL` or `FEASIBLE`. The default demand is `min_coverage`. Alternate demand must have shape
+  `(num_days, periods)` and contain non-negative 64-bit integers.
+  Raises `RuntimeError` if the last solve did not produce a plan or no solve
+  has been run.
 
 - `get_params()` → `dict`
 

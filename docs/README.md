@@ -64,6 +64,13 @@ can still notify removed URLs.
 - `release-notes.md`. Changelog.
 - `.vitepress/config.mjs`. Site configuration and sidebar.
 
+## Agent index
+
+The root Pages artifact serves `/llms.txt` from `scripts/llms.txt`. Keep its links
+focused on stable documentation. The artifact tests verify that every listed
+URL is in the stable sitemap. This index helps tools that read it find the
+main guides and API pages.
+
 ## Deployment
 
 Pushes to `main` publish development docs and release tags publish stable

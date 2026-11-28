@@ -117,8 +117,10 @@ breaks = [
 ]
 ```
 
-The solver will ensure that two breaks assigned to the same agent slot cannot
-overlap.
+Each break must fit within consecutive active periods, including on a split
+shift. The window offsets are measured from the shift's first and last active
+period on the planning row. A slot can take back-to-back breaks, and its break
+intervals cannot overlap.
 
 ## Solver output
 
@@ -143,16 +145,44 @@ Each `break_schedule` entry has:
 
 ## Coverage guarantee
 
-The solver enforces that at every period the number of agents **on break** is at
-most `total_scheduled − min_coverage`. If no feasible assignment exists (for
-example, because `min_coverage` is set too high), the result status is
-`"INFEASIBLE"`.
+The solver enforces the minimum available staffing for every period. If the
+minimum already exceeds scheduled staffing, `solve()` raises `ValueError` with
+the day and period. If the minimum can be met before breaks but no assignment
+can meet it after breaks, the solver returns `INFEASIBLE`.
 
 ::: tip Setting min_coverage
 A simple rule of thumb: pass the same `required_resources` array you used in
 the scheduling step. This ensures you never send so many agents on break that
 service levels drop below what was planned.
 :::
+
+## Coverage after breaks
+
+After a successful solve, `coverage()` returns one row per day and period. It
+reports `required`, `scheduled`, `on_break`, `available` and `shortfall` in people.
+`available` is scheduled staffing minus people on break. By default, `required`
+is the minimum used for the solve.
+
+Use `coverage(required_resources=...)` to compare the same break plan with
+a different demand array. If a shift plan had an existing shortfall, set a
+feasible break coverage floor explicitly. Then pass the original forecast
+to `coverage()` to keep the shortfall visible.
+
+```python
+forecast = [[3] * 8 + [2] * 8]
+report = scheduler.coverage(required_resources=forecast)
+print(report["shortfall"].sum())
+```
+
+```text
+10
+```
+
+The total is in person-periods. This forecast uses every scheduled person in
+every active period, so each break adds a gap for its duration.
+
+See the [worked example](/guide/scheduling#plan-with-uncovered-periods) for
+shift plans with an uncovered period.
 
 ## Common pitfalls
 

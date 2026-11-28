@@ -118,6 +118,26 @@ def test_root_alias_advertises_absolute_stable_canonical_and_sitemap():
             assert rules.can_fetch("Googlebot", f"{SITE}/{version}/{page_path(source)}")
 
 
+def test_root_agent_index_lists_published_stable_pages():
+    index = (BUILD / "root" / "llms.txt").read_text(encoding="utf-8")
+    assert index.startswith("# PyWorkforce\n\n> ")
+    links = re.findall(r"^- \[[^]]+\]\(([^)\s]+)\)", index, flags=re.MULTILINE)
+    assert len(set(links)) == len(links)
+    assert {
+        f"{SITE}/stable/guide/installation",
+        f"{SITE}/stable/guide/quickstart",
+        f"{SITE}/stable/guide/end-to-end",
+        f"{SITE}/stable/api/scheduling",
+        f"{SITE}/stable/api/breaks",
+        f"{SITE}/stable/release-notes",
+    } <= set(links)
+    sitemap = ET.parse(BUILD / "stable" / "sitemap.xml")
+    stable_urls = {node.text for node in sitemap.findall(".//{http://www.sitemaps.org/schemas/sitemap/0.9}loc")}
+    assert set(links) <= stable_urls
+    assert "\u2014" not in index
+    assert not (BUILD / "development" / "llms.txt").exists()
+
+
 def test_legacy_scheduling_reference_reaches_the_stable_api_page():
     head = Head((BUILD / "root" / "api" / "scheduling" / "index.html").read_text(encoding="utf-8"))
     target = f"{SITE}/stable/api/scheduling"
