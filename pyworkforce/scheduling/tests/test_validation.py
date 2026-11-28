@@ -68,3 +68,10 @@ def test_accepts_integer_max_search_time():
 def test_cost_dict_mismatch_raises():
     with pytest.raises(KeyError):
         make(MinRequiredResources, cost_dict={"A": 1})
+
+
+@pytest.mark.parametrize("cls", [MinAbsDifference, MinRequiredResources])
+@pytest.mark.parametrize("invalid", [-1, 2, 0.5])
+def test_rejects_nonbinary_shift_coverage(cls, invalid):
+    with pytest.raises(ValueError, match="non-binary"):
+        make(cls, shifts_coverage={"A": [1, invalid, 0], "B": [0, 0, 1]})

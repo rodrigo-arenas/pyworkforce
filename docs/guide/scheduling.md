@@ -12,9 +12,10 @@ pyworkforce provides two constraint-programming solvers, both built on
 [OR-Tools](https://developers.google.com/optimization):
 
 - `MinAbsDifference` minimizes the total coverage gap, counting both overstaffing
-  and understaffing. Use it when some shortfalls are acceptable.
-- `MinRequiredResources` requires full coverage in every period. It minimizes
-  scheduled headcount, or total shift cost if you supply weights.
+  and understaffing. Use it to balance shortages and surplus staffing.
+- `MinRequiredResources` minimizes shift cost with full coverage by default.
+  Use its [partial coverage mode](#plan-with-uncovered-periods) to meet as much
+  demand as possible when full coverage is infeasible.
 
 For demand estimates, start with [Erlang C](/guide/erlangc). To assign named
 employees after deciding how many are needed per shift, use [rostering](/guide/rostering).
@@ -36,8 +37,8 @@ Both solvers share the same core inputs:
 ::: tip
 Use the [shift coverage builders](/guide/shifts) to create `shifts_coverage`
 instead of writing 0/1 arrays by hand. pyworkforce validates that every
-coverage array and every `required_resources` row has exactly `periods`
-entries, and raises a clear error otherwise.
+shift mask is binary and every coverage and demand row has exactly `periods`
+entries.
 :::
 
 ## Example
@@ -91,8 +92,9 @@ print(requirements.solve()["status"])
 }
 ```
 
-- `status`. `OPTIMAL`, `FEASIBLE` or `INFEASIBLE`.
-- `cost`. Final objective value (`-1` when infeasible).
+- `status`. A CP-SAT status such as `OPTIMAL`, `FEASIBLE`, `INFEASIBLE` or `UNKNOWN`.
+- `cost`. The absolute coverage gap for `MinAbsDifference` or the weighted shift
+  cost for `MinRequiredResources`. Uses `-1` when no plan is available.
 - `resources_shifts`. Resources to assign per day and shift.
 
 ## Weighting shifts (MinRequiredResources)
@@ -114,6 +116,44 @@ scheduler = MinRequiredResources(
 
 `cost_dict` must contain exactly the same shift names as `shifts_coverage`.
 
+## Plan with uncovered periods
+
+Set `allow_shortfall=True` on `MinRequiredResources` when you need a usable
+schedule even if some demand cannot be met. The solver first minimizes total
+shortfall in person-periods, then minimizes shift cost at that shortfall.
+The period cap and all shift bounds still apply.
+
+One shift can cover the first three periods below. The fourth period has
+demand but sits outside that shift. Partial coverage preserves the coverage
+that is possible and reports the remaining gap.
+
+```python
+from pyworkforce.scheduling import MinRequiredResources
+
+partial_plan = MinRequiredResources(
+    num_days=1,
+    periods=4,
+    shifts_coverage={"Open": [1, 1, 1, 0]},
+    required_resources=[[1, 0, 0, 1]],
+    max_period_concurrency=1,
+    max_shift_concurrency=1,
+    allow_shortfall=True,
+)
+result = partial_plan.solve()
+print(result["status"], result["cost"])
+print(partial_plan.coverage()["shortfall"].tolist())
+```
+
+```text
+OPTIMAL 1.0
+[0, 0, 0, 1]
+```
+
+`max_search_time` covers both optimization stages. `FEASIBLE` means a plan is
+available and at least one objective remains unproven. Use `coverage()` to
+inspect the plan that was found. `UNKNOWN` means the search ended without a
+plan in hand.
+
 ## Search control
 
 Both solvers accept `max_search_time` (seconds, default `120`/`240`) and
@@ -124,12 +164,12 @@ Both solvers accept `max_search_time` (seconds, default `120`/`240`) and
 - `required_resources` must have one row per day and exactly `periods` values
   per row.
 - `max_period_concurrency` and `max_shift_concurrency` are upper bounds.
-  `MinRequiredResources` returns `INFEASIBLE` if those bounds prevent full
-  coverage. `MinAbsDifference` reports a shortfall when the bounds allow a
-  partial plan. Conflicting staffing limits can make either solver infeasible.
-- Use `MinRequiredResources` when every period must be covered; use
-  `MinAbsDifference` when matching demand closely is more important than strict
-  coverage.
+  In strict mode, `MinRequiredResources` returns `INFEASIBLE` if the bounds
+  prevent full coverage. Both solvers enforce the bounds in all modes, so
+  conflicting staffing limits can make either one infeasible.
+- Use `MinRequiredResources` in strict mode for mandatory coverage, in partial
+  mode to prioritize shortages, or `MinAbsDifference` to balance shortages and
+  surplus staffing.
 - Shift definitions drive feasibility. Validate `shifts_coverage` before
   assuming the demand pattern is impossible.
 

@@ -1,6 +1,13 @@
+from itertools import accumulate
+from numbers import Integral
+from operator import index
+
+import numpy as np
+import pandas as pd
 from ortools.sat.python import cp_model
 
 from pyworkforce.base import BaseWorkforce
+from pyworkforce.shifts import validate_shift_coverage
 from pyworkforce.utils._cp_sat import add_enforced, method, objective_value
 from pyworkforce.utils.validation import check_positive_float, check_positive_integer
 
@@ -16,7 +23,9 @@ class BreakScheduler(BaseWorkforce):
 
     * **Break window** – each break must start at least ``min_start_after``
       periods into the shift and must finish at least ``max_end_before`` periods
-      before the shift ends.
+      before the shift ends. Offsets are measured from the first and last
+      active periods. A break must fit entirely within active periods,
+      including when the shift has a gap.
     * **No overlap** – two breaks assigned to the same slot cannot overlap.
     * **Coverage** – at every period the number of agents *on break* must not
       exceed ``total_scheduled − min_coverage``.
@@ -111,11 +120,7 @@ class BreakScheduler(BaseWorkforce):
                     f"scheduled_resources['{s}'] has length {len(counts)}, expected {num_days}"
                 )
 
-        for s, cov in shifts_coverage.items():
-            if len(cov) != periods:
-                raise ValueError(
-                    f"shifts_coverage['{s}'] has length {len(cov)}, expected {periods}"
-                )
+        validate_shift_coverage(dict(shifts_coverage), num_periods=periods)
 
         if len(min_coverage) != num_days:
             raise ValueError(f"min_coverage has {len(min_coverage)} rows, expected {num_days}")
@@ -154,7 +159,7 @@ class BreakScheduler(BaseWorkforce):
                     raise ValueError(
                         f"break '{b['name']}' (duration={dur}, min_start_after={min_after}, "
                         f"max_end_before={max_before}) cannot fit in shift '{s}' "
-                        f"which spans {s_len} active periods"
+                        f"whose first and last active periods span {s_len} periods"
                     )
 
         self.num_days = num_days
@@ -166,6 +171,7 @@ class BreakScheduler(BaseWorkforce):
         self.max_search_time = max_search_time
         self.num_search_workers = num_search_workers
         self.solution_ = None
+        self._coverage_snapshot = None
 
     def solve(self) -> dict:
         """
@@ -187,29 +193,65 @@ class BreakScheduler(BaseWorkforce):
                 ``shift``, ``day``, ``slot``, ``break_name``,
                 ``start_period`` (inclusive), and ``end_period``
                 (exclusive: ``start_period + duration_periods``).
-        """
-        sch_model = cp_model.CpModel()
 
-        shift_start = {}
-        shift_end = {}
+        Raises
+        ------
+        ValueError
+            If minimum coverage exceeds scheduled staffing at any period.
+        """
+        self._coverage_snapshot = None
+        self.solution_ = None
+
+        # Use Python integers for exact arithmetic across signed and unsigned inputs.
+        scheduled_resources = {
+            s: [index(count) for count in counts]
+            for s, counts in self.scheduled_resources.items()
+        }
+        min_coverage = [
+            [int(count) if isinstance(count, Integral) else count for count in row]
+            for row in self.min_coverage
+        ]
+
+        total_scheduled = [[0] * self.periods for _ in range(self.num_days)]
         for s, cov in self.shifts_coverage.items():
-            covered = [p for p, v in enumerate(cov) if v == 1]
-            shift_start[s] = covered[0]
-            shift_end[s] = covered[-1]
+            for d, count in enumerate(scheduled_resources[s]):
+                for p, active in enumerate(cov):
+                    if active == 1:
+                        total_scheduled[d][p] += count
+
+        for d in range(self.num_days):
+            for p in range(self.periods):
+                min_cov = min_coverage[d][p]
+                sched_at_p = total_scheduled[d][p]
+                if min_cov > sched_at_p:
+                    raise ValueError(
+                        f"min_coverage[{d}][{p}]={min_cov} exceeds "
+                        f"total scheduled={sched_at_p} at day={d}, period={p}"
+                    )
 
         break_by_name = {b["name"]: b for b in self.breaks}
+        start_domains = {}
+        for s, cov in self.shifts_coverage.items():
+            if not any(count > 0 for count in scheduled_resources[s]):
+                continue
+            active = [p for p, value in enumerate(cov) if value == 1]
+            inactive_counts = list(accumulate((value != 1 for value in cov), initial=0))
+            for b_name, b in break_by_name.items():
+                dur = b["duration_periods"]
+                earliest = active[0] + b.get("min_start_after", 0)
+                latest = active[-1] - b.get("max_end_before", 0) - dur + 1
+                # Equal prefix counts mean the entire break is active.
+                starts = [p for p in range(earliest, latest + 1) if inactive_counts[p] == inactive_counts[p + dur]]
+                if not starts:
+                    return self._store_no_plan("INFEASIBLE")
+                domain = method(cp_model.Domain, "from_values")(starts)
+                start_domains[s, b_name] = domain, starts[0], starts[-1]
 
-        # Decision variables
-        start_vars = {}    # (s, d, i, b_name) → IntVar
-        interval_vars = {} # (s, d, i, b_name) → IntervalVar
-        var_domains = {}   # (s, d, i, b_name) → (valid_lo, valid_hi)
-
+        sch_model = cp_model.CpModel()
+        start_vars = {}
         for s in self.shifts_coverage:
-            s_start = shift_start[s]
-            s_end = shift_end[s]
-
             for d in range(self.num_days):
-                n_slots = self.scheduled_resources[s][d]
+                n_slots = scheduled_resources[s][d]
 
                 for i in range(n_slots):
                     slot_ivars = []
@@ -217,33 +259,18 @@ class BreakScheduler(BaseWorkforce):
                     for b in self.breaks:
                         b_name = b["name"]
                         dur = b["duration_periods"]
-                        min_after = b.get("min_start_after", 0)
-                        max_before = b.get("max_end_before", 0)
-
-                        valid_lo = s_start + min_after
-                        valid_hi = s_end - max_before - dur + 1
+                        domain, valid_lo, valid_hi = start_domains[s, b_name]
 
                         key = (s, d, i, b_name)
-                        start_var = method(sch_model, "new_int_var")(valid_lo, valid_hi, f"start_{s}_{d}_{i}_{b_name}")
+                        start_var = method(sch_model, "new_int_var_from_domain")(domain, f"start_{s}_{d}_{i}_{b_name}")
                         end_var = method(sch_model, "new_int_var")(valid_lo + dur, valid_hi + dur, f"end_{s}_{d}_{i}_{b_name}")
                         ivar = method(sch_model, "new_interval_var")(start_var, dur, end_var, f"ivar_{s}_{d}_{i}_{b_name}")
 
                         start_vars[key] = start_var
-                        interval_vars[key] = ivar
-                        var_domains[key] = (valid_lo, valid_hi)
                         slot_ivars.append(ivar)
 
                     if len(slot_ivars) > 1:
                         method(sch_model, "add_no_overlap")(slot_ivars)
-
-        # Precompute total scheduled agents per (day, period)
-        total_scheduled = [[0] * self.periods for _ in range(self.num_days)]
-        for s, cov in self.shifts_coverage.items():
-            for d in range(self.num_days):
-                n = self.scheduled_resources[s][d]
-                for p in range(self.periods):
-                    if cov[p] == 1:
-                        total_scheduled[d][p] += n
 
         # Coverage constraints
         for d in range(self.num_days):
@@ -252,26 +279,19 @@ class BreakScheduler(BaseWorkforce):
                 if sched_at_p == 0:
                     continue
 
-                min_cov = self.min_coverage[d][p]
-                slack = sched_at_p - min_cov
-                if slack < 0:
-                    raise ValueError(
-                        f"min_coverage[{d}][{p}]={min_cov} exceeds "
-                        f"total scheduled={sched_at_p} at day={d}, period={p}"
-                    )
-
+                slack = sched_at_p - min_coverage[d][p]
                 covers_vars = []
 
                 for s, cov in self.shifts_coverage.items():
                     if cov[p] != 1:
                         continue
-                    for i in range(self.scheduled_resources[s][d]):
+                    for i in range(scheduled_resources[s][d]):
                         for b in self.breaks:
                             b_name = b["name"]
                             dur = b["duration_periods"]
                             key = (s, d, i, b_name)
                             start_var = start_vars[key]
-                            valid_lo, valid_hi = var_domains[key]
+                            _, valid_lo, valid_hi = start_domains[s, b_name]
 
                             # break covers period p iff start ∈ [p - dur + 1, p]
                             window_lo = max(valid_lo, p - dur + 1)
@@ -327,9 +347,11 @@ class BreakScheduler(BaseWorkforce):
 
         if status in [cp_model.OPTIMAL, cp_model.FEASIBLE]:
             break_schedule = []
+            on_break = np.zeros((self.num_days, self.periods), dtype=np.int64)
             for (s, d, i, b_name), start_var in start_vars.items():
                 dur = break_by_name[b_name]["duration_periods"]
                 start_val = method(solver, "value")(start_var)
+                on_break[d, start_val:start_val + dur] += 1
                 break_schedule.append({
                     "shift": s,
                     "day": d,
@@ -339,25 +361,76 @@ class BreakScheduler(BaseWorkforce):
                     "end_period": start_val + dur,
                 })
 
+            required = np.array(min_coverage)
+            if np.issubdtype(required.dtype, np.signedinteger):
+                required = required.astype(np.int64, copy=False)
+            self._coverage_snapshot = (
+                required,
+                np.asarray(total_scheduled, dtype=np.int64),
+                on_break,
+            )
             self.solution_ = {
                 "status": method(solver, "status_name")(status),
                 "cost": objective_value(solver),
                 "break_schedule": break_schedule,
             }
-        else:
-            self.solution_ = {
-                "status": method(solver, "status_name")(status),
-                "cost": -1,
-                "break_schedule": [
-                    {
-                        "shift": "Unknown",
-                        "day": -1,
-                        "slot": -1,
-                        "break_name": "Unknown",
-                        "start_period": -1,
-                        "end_period": -1,
-                    }
-                ],
-            }
+            return self.solution_
 
+        return self._store_no_plan(method(solver, "status_name")(status))
+
+    def _store_no_plan(self, status):
+        self.solution_ = {
+            "status": status,
+            "cost": -1,
+            "break_schedule": [
+                {
+                    "shift": "Unknown",
+                    "day": -1,
+                    "slot": -1,
+                    "break_name": "Unknown",
+                    "start_period": -1,
+                    "end_period": -1,
+                }
+            ],
+        }
         return self.solution_
+
+    def coverage(self, required_resources=None) -> pd.DataFrame:
+        """Return staffing after breaks for every day and period of the last solve.
+
+        Columns are day, period, required, scheduled, on_break, available, and
+        shortfall. Day and period are zero-based and ordered chronologically.
+        Available is scheduled minus on_break. Shortfall is the positive part
+        of required minus available.
+
+        By default, use the minimum coverage from the solved plan. To compare
+        against other demand without re-solving, pass a (num_days, periods)
+        array of non-negative 64-bit integers. Raises RuntimeError before a
+        successful solve or when the last solve did not produce a plan.
+        """
+        if self._coverage_snapshot is None:
+            raise RuntimeError("coverage requires a successful break schedule")
+
+        required, scheduled, on_break = self._coverage_snapshot
+        num_days, periods = required.shape
+        if required_resources is not None:
+            demand = np.asarray(required_resources, dtype=object)
+            max_count = np.iinfo(np.int64).max
+            if demand.shape != required.shape or any(
+                isinstance(n, bool) or not isinstance(n, Integral) or not 0 <= n <= max_count for n in demand.flat
+            ):
+                raise ValueError(
+                    "required_resources must match the solved shape and contain non-negative 64-bit integers"
+                )
+            required = demand.astype(np.int64)
+
+        available = scheduled - on_break
+        return pd.DataFrame({
+            "day": np.repeat(np.arange(num_days, dtype=np.int64), periods),
+            "period": np.tile(np.arange(periods, dtype=np.int64), num_days),
+            "required": required.ravel(),
+            "scheduled": scheduled.ravel(),
+            "on_break": on_break.ravel(),
+            "available": available.ravel(),
+            "shortfall": (np.maximum(required, available) - available).ravel(),
+        }, copy=True)

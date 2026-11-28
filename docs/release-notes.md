@@ -5,25 +5,44 @@ description: Track PyWorkforce releases and changes to queueing, shift coverage,
 
 # Release Notes
 
-## Unreleased
+<span id="unreleased"></span>
 
-- Render guide equations at build time and improve documentation diagrams,
-  tutorial navigation, and page descriptions.
+## 0.7.0
 
-- Use current OR-Tools CP-SAT methods when available, while retaining
-  compatibility with older OR-Tools installs. Published Python support is unchanged.
+### Planning
 
+- `MinRequiredResources(allow_shortfall=True)` finds the smallest total
+  staffing shortfall and then minimizes shift cost at that coverage level.
+  Use `coverage()` to see the number of people missing in each period.
+- `BreakScheduler.coverage()` reports scheduled and available headcounts,
+  people on break, and shortfalls by period. An alternate demand can be
+  evaluated against the same break plan.
 - `MinHoursRoster` accepts optional `shift_block_starts` to keep each person's
   shift consistent across worked days within planner-defined blocks. See the
   [worked roster](/guide/rostering#keep-the-same-shift-through-a-day-off).
-- Corrected `non_sequential_shifts` to block each specified next-day pair.
-  Previously a ban on Night followed by Early could also reject two consecutive
-  Nights, and multiple bans with the same origin could rule out that shift.
-
 - Rank intervals by the largest staffing shortfall across demand scenarios with
   `compare_coverage(scenarios, by_period=True)`. Use `plot_period_shortfalls()`
   to inspect the leading rows on a Matplotlib Axes.
   See the [worked example](/guide/coverage-scenarios#which-interval-needs-extra-people-first).
+
+### Corrections
+
+- Breaks stay within active periods of a shift, including shifts with gaps.
+  A positive coverage minimum is checked even at periods with zero scheduled staff.
+- The shift and break schedulers validate that shift coverage masks are binary.
+- Corrected `non_sequential_shifts` to block each specified next-day pair.
+  Previously a ban on Night followed by Early could also reject two consecutive
+  Nights, and multiple bans with the same origin could rule out that shift.
+- Apply the requested CP-SAT worker count to roster, staffing, and break
+  solves in addition to shift scheduling.
+- Use current OR-Tools CP-SAT methods when available while retaining
+  compatibility with older OR-Tools installs.
+
+### Documentation
+
+- Render equations at build time and improve diagrams, tutorial navigation,
+  and page descriptions. The stable site also provides a concise `/llms.txt`
+  index for agents.
 
 ## 0.6.0
 

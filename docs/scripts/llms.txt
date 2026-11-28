@@ -1,0 +1,27 @@
+# PyWorkforce
+
+> PyWorkforce is a Python toolkit for workload sizing, shift scheduling, employee rostering, and break scheduling. This index points to the stable documentation for the published package.
+
+## Getting started
+
+- [Installation](https://pyworkforce.rodrigo-arenas.com/stable/guide/installation)
+- [Python quickstart](https://pyworkforce.rodrigo-arenas.com/stable/guide/quickstart)
+- [Workforce planning tutorial](https://pyworkforce.rodrigo-arenas.com/stable/guide/end-to-end)
+
+## Planning guides
+
+- [Size a call center with Erlang C](https://pyworkforce.rodrigo-arenas.com/stable/guide/erlangc)
+- [Schedule shifts and inspect shortfalls](https://pyworkforce.rodrigo-arenas.com/stable/guide/scheduling)
+- [Compare shift coverage across forecasts](https://pyworkforce.rodrigo-arenas.com/stable/guide/coverage-scenarios)
+- [Assign employees to shifts](https://pyworkforce.rodrigo-arenas.com/stable/guide/rostering)
+- [Schedule breaks and measure available staffing](https://pyworkforce.rodrigo-arenas.com/stable/guide/breaks)
+
+## API reference
+
+- [Queueing models and parameter sweeps](https://pyworkforce.rodrigo-arenas.com/stable/api/queuing)
+- [Shift schedulers and coverage analysis](https://pyworkforce.rodrigo-arenas.com/stable/api/scheduling)
+- [Break scheduler](https://pyworkforce.rodrigo-arenas.com/stable/api/breaks)
+
+## Releases
+
+- [PyWorkforce release notes](https://pyworkforce.rodrigo-arenas.com/stable/release-notes)

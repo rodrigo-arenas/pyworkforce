@@ -6,6 +6,7 @@ import pandas as pd
 from ortools.sat.python import cp_model
 
 from pyworkforce.base import BaseWorkforce
+from pyworkforce.shifts import validate_shift_coverage
 from pyworkforce.utils._cp_sat import method
 from pyworkforce.utils.validation import check_positive_float, check_positive_integer
 
@@ -66,16 +67,10 @@ class BaseShiftScheduler(BaseWorkforce):
         check_positive_float("max_search_time", max_search_time)
         check_positive_integer("num_search_workers", num_search_workers)
 
-        if not isinstance(shifts_coverage, dict) or len(shifts_coverage) == 0:
-            raise ValueError("shifts_coverage must be a non-empty dictionary "
-                             "of {shift_name: coverage_array}")
-
-        for shift_name, coverage in shifts_coverage.items():
-            if len(coverage) != periods:
-                raise ValueError(
-                    f"shifts_coverage['{shift_name}'] has length {len(coverage)}, "
-                    f"but 'periods' is {periods}; every coverage array must have "
-                    f"exactly 'periods' entries")
+        try:
+            validate_shift_coverage(shifts_coverage, periods)
+        except ValueError as exc:
+            raise ValueError(f"Invalid shifts_coverage: {exc}") from exc
 
         if len(required_resources) != num_days:
             raise ValueError(

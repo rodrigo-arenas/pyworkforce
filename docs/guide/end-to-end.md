@@ -228,4 +228,5 @@ roster:
 
 Next, [stress-test your schedule](/guide/coverage-scenarios) against a higher
 demand forecast or [compare Erlang staffing scenarios](/guide/scenarios) across
-service-level and patience assumptions.
+service-level and patience assumptions. Use [break coverage](/guide/breaks#coverage-after-breaks)
+to check how many agents remain available after breaks.

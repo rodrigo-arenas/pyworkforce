@@ -1,3 +1,7 @@
+from collections import UserDict
+from types import MappingProxyType
+
+import numpy as np
 import pytest
 
 from pyworkforce.breaks import BreakScheduler
@@ -284,3 +288,183 @@ def test_get_params():
     assert params["num_days"] == 1
     assert params["periods"] == 8
     assert params["max_search_time"] == 120.0
+
+
+@pytest.mark.parametrize(
+    ("duration", "offset", "minimum"),
+    [
+        (1, 2, [0, 0, 0, 0, 0, 0]),
+        (3, 0, [0, 0, 0, 0, 0, 0]),
+        (2, 0, [1, 0, 0, 0, 0, 1]),
+    ],
+)
+def test_break_cannot_use_any_part_of_split_shift_gap(duration, offset, minimum):
+    scheduler = BreakScheduler(
+        num_days=1,
+        periods=6,
+        shifts_coverage={"Split": [1, 1, 0, 0, 1, 1]},
+        scheduled_resources={"Split": [1]},
+        breaks=[{
+            "name": "Rest",
+            "duration_periods": duration,
+            "min_start_after": offset,
+            "max_end_before": offset,
+        }],
+        min_coverage=[minimum],
+    )
+
+    assert scheduler.solve()["status"] == "INFEASIBLE"
+    with pytest.raises(RuntimeError):
+        scheduler.coverage()
+
+
+def test_split_shift_uses_outer_offsets_and_allows_adjacent_breaks():
+    scheduler = BreakScheduler(
+        num_days=1,
+        periods=8,
+        shifts_coverage={"Split": [0, 1, 1, 0, 1, 1, 1, 0]},
+        scheduled_resources={"Split": [1]},
+        breaks=[
+            {"name": "Rest", "duration_periods": 1, "min_start_after": 1, "max_end_before": 4},
+            {"name": "Lunch", "duration_periods": 2, "min_start_after": 3, "max_end_before": 1},
+            {"name": "Later", "duration_periods": 1, "min_start_after": 5},
+        ],
+        min_coverage=[[0, 1, 0, 0, 0, 0, 0, 0]],
+    )
+
+    result = scheduler.solve()
+
+    assert result["status"] == "OPTIMAL"
+    assert {
+        entry["break_name"]: (entry["start_period"], entry["end_period"])
+        for entry in result["break_schedule"]
+    } == {"Rest": (2, 3), "Lunch": (4, 6), "Later": (6, 7)}
+    assert scheduler.coverage()["on_break"].tolist() == [0, 0, 1, 0, 1, 1, 1, 0]
+
+
+def test_positive_minimum_at_unstaffed_period_raises():
+    scheduler = BreakScheduler(
+        num_days=1,
+        periods=3,
+        shifts_coverage={"Short": [1, 1, 0]},
+        scheduled_resources={"Short": [1]},
+        breaks=[{"name": "Rest", "duration_periods": 1}],
+        min_coverage=[[0, 0, 1]],
+    )
+
+    with pytest.raises(ValueError, match=r"total scheduled=0 at day=0, period=2"):
+        scheduler.solve()
+
+
+def test_break_scheduler_rejects_non_binary_shift_mask():
+    with pytest.raises(ValueError, match="non-binary"):
+        BreakScheduler(
+            num_days=1,
+            periods=3,
+            shifts_coverage={"Short": [1, 2, 0]},
+            scheduled_resources={"Short": [1]},
+            breaks=[{"name": "Rest", "duration_periods": 1}],
+            min_coverage=[[0, 0, 0]],
+        )
+
+
+def test_coverage_reports_a_snapshot_of_the_last_successful_solve():
+    mask = {"Short": [1, 1, 0]}
+    plan = {"Short": [2, 0]}
+    minimum = [[1, 2, 0], [0, 0, 0]]
+    scheduler = BreakScheduler(
+        num_days=2,
+        periods=3,
+        shifts_coverage=mask,
+        scheduled_resources=plan,
+        breaks=[{"name": "Rest", "duration_periods": 1, "max_end_before": 1}],
+        min_coverage=minimum,
+    )
+    with pytest.raises(RuntimeError):
+        scheduler.coverage()
+
+    # Two agents need slack in the only valid break period.
+    minimum[0][0] = 0
+    result = scheduler.solve()
+    report = scheduler.coverage()
+    columns = ["day", "period", "required", "scheduled", "on_break", "available", "shortfall"]
+    expected = [
+        (0, 0, 0, 2, 2, 0, 0),
+        (0, 1, 2, 2, 0, 2, 0),
+        (0, 2, 0, 0, 0, 0, 0),
+        (1, 0, 0, 0, 0, 0, 0),
+        (1, 1, 0, 0, 0, 0, 0),
+        (1, 2, 0, 0, 0, 0, 0),
+    ]
+    assert list(report.columns) == columns
+    assert list(report.itertuples(index=False, name=None)) == expected
+    assert scheduler.coverage([[1, 3, 1], [0, 0, 0]])["shortfall"].tolist() == [1, 1, 1, 0, 0, 0]
+
+    report.loc[0, "on_break"] = 99
+    result["break_schedule"].clear()
+    mask["Short"][2] = 1
+    plan["Short"][1] = 1
+    minimum[0][0] = 1
+    assert list(scheduler.coverage().itertuples(index=False, name=None)) == expected
+
+    minimum[0][1] = 1
+    assert scheduler.solve()["status"] == "OPTIMAL"
+    assert scheduler.coverage()["required"].tolist() == [1, 1, 0, 0, 0, 0]
+    assert scheduler.coverage()["scheduled"].tolist() == [2, 2, 2, 1, 1, 1]
+    minimum[0][0] = 2
+    minimum[0][1] = 2
+    assert scheduler.solve()["status"] == "INFEASIBLE"
+    with pytest.raises(RuntimeError):
+        scheduler.coverage()
+
+
+@pytest.mark.parametrize("required", [[], [[0]], [[-1, 0]], [[True, 0]], [[1.0, 0]], [[2**63, 0]]])
+def test_coverage_rejects_invalid_alternate_demand(required):
+    scheduler = BreakScheduler(
+        num_days=1,
+        periods=2,
+        shifts_coverage={"Short": [1, 1]},
+        scheduled_resources={"Short": [1]},
+        breaks=[{"name": "Rest", "duration_periods": 1}],
+        min_coverage=[[0, 0]],
+    )
+    scheduler.solve()
+
+    with pytest.raises(ValueError, match="required_resources"):
+        scheduler.coverage(required)
+
+
+
+@pytest.mark.parametrize("mask_type", [MappingProxyType, UserDict])
+def test_break_scheduler_accepts_mapping_shift_masks(mask_type):
+    mask = mask_type({"Short": [1, 1]})
+    scheduler = BreakScheduler(
+        num_days=1,
+        periods=2,
+        shifts_coverage=mask,
+        scheduled_resources={"Short": [1]},
+        breaks=[{"name": "Rest", "duration_periods": 1, "max_end_before": 1}],
+        min_coverage=[[0, 1]],
+    )
+
+    assert scheduler.get_params()["shifts_coverage"] is mask
+    assert scheduler.solve()["status"] == "OPTIMAL"
+    assert scheduler.coverage()["available"].tolist() == [0, 1]
+
+
+def test_coverage_preserves_precision_for_unsigned_headcounts():
+    scheduler = BreakScheduler(
+        num_days=1,
+        periods=2,
+        shifts_coverage={"Short": [1, 1]},
+        scheduled_resources={"Short": [np.uint64(1)]},
+        breaks=[{"name": "Rest", "duration_periods": 1, "max_end_before": 1}],
+        min_coverage=[[0, np.uint64(1)]],
+    )
+
+    assert scheduler.solve()["status"] == "OPTIMAL"
+    maximum = int(np.iinfo(np.int64).max)
+    report = scheduler.coverage([[maximum, maximum]])
+    assert report["shortfall"].tolist() == [maximum, maximum - 1]
+    assert report["scheduled"].dtype == np.dtype("int64")
+    assert scheduler.coverage()["required"].dtype == np.dtype("int64")

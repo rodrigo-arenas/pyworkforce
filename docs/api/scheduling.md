@@ -7,9 +7,8 @@ description: Look up MinAbsDifference and MinRequiredResources parameters, daily
 
 `pyworkforce.scheduling`
 
-Both schedulers share the same constructor signature (except `cost_dict`) and
-the same `solve()` output. They validate that every `shifts_coverage` array and
-every `required_resources` row has exactly `periods` entries.
+Both solvers accept binary shift masks. They check that each coverage and
+demand row has `periods` entries.
 
 ## MinAbsDifference
 
@@ -28,15 +27,24 @@ resources per period.
 MinRequiredResources(num_days, periods, shifts_coverage, required_resources,
                      max_period_concurrency, max_shift_concurrency,
                      cost_dict=None, max_search_time=240.0, num_search_workers=2,
-                     *, shift_limits=None)
+                     *, shift_limits=None, allow_shortfall=False)
 ```
 
 Minimizes the (optionally weighted) number of scheduled resources while
-covering every period.
+covering every period by default.
 
 - **cost_dict** (`dict`, optional). `{shift_name: cost}`; must contain exactly
   the same shift names as `shifts_coverage`. Defaults to a cost of `1` per
   shift.
+- **allow_shortfall** (`bool`, default `False`). Permits unmet demand while
+  keeping period capacities and shift limits mandatory. The solver minimizes
+  total shortfall first, then shift cost at the resulting coverage level. The
+  two stages share `max_search_time`. The `cost` field still reports shift cost.
+  A time-limited plan may be returned as `FEASIBLE`. The same status applies
+  when the range or precision of floating-point costs prevents proving the
+  exact cost optimum. Inspect the plan's per-period deficits with `coverage()`.
+
+See [Plan with uncovered periods](/guide/scheduling#plan-with-uncovered-periods).
 
 ## Daily shift limits
 
@@ -84,8 +92,10 @@ See the [schedule stress-test tutorial](/guide/coverage-scenarios).
 
 Returns a `dict` (also stored as `solution_`):
 
-- **status**. `"OPTIMAL"`, `"FEASIBLE"` or `"INFEASIBLE"`.
-- **cost**. Objective value (`-1` if infeasible).
+- **status**. The CP-SAT status, for example `"OPTIMAL"`, `"FEASIBLE"`,
+  `"INFEASIBLE"` or `"UNKNOWN"`.
+- **cost**. The solver cost, or `-1` when no plan is available. In partial mode,
+  a cost outside the floating-point range is reported as signed infinity.
 - **resources_shifts**. List of `{"day", "shift", "resources"}`.
 
 See the [scheduling guide](/guide/scheduling).

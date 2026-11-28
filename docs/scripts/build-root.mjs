@@ -32,4 +32,5 @@ writeFileSync(join(output, 'robots.txt'), `User-agent: *
 Allow: /
 Sitemap: ${hostname}/stable/sitemap.xml
 `)
+copyFileSync(new URL('./llms.txt', import.meta.url), join(output, 'llms.txt'))
 copyFileSync(new URL('./indexnow-key.txt', import.meta.url), join(output, 'indexnow-key.txt'))
