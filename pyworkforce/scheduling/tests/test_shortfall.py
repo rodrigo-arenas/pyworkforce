@@ -285,3 +285,25 @@ def test_cost_overflow_preserves_the_usable_schedule(weight):
     assert result["status"] == "FEASIBLE"
     assert result["cost"] == float("-inf" if weight < 0 else "inf")
     assert scheduler.coverage()["shortfall"].tolist() == [0, 1]
+
+
+def test_shortfall_does_not_coerce_text_to_a_numeric_cost():
+    scheduler = MinRequiredResources(
+        1, 2, {"early": [1, 0]}, [[1, 1]], 1, 1,
+        cost_dict={"early": "1.25"}, allow_shortfall=True, num_search_workers=1,
+    )
+
+    with pytest.raises(TypeError):
+        scheduler.solve()
+
+
+@pytest.mark.parametrize("cost", [float("nan"), float("inf"), float("-inf")])
+def test_shortfall_does_not_return_a_plan_with_nonfinite_assignment_weights(cost):
+    scheduler = MinRequiredResources(
+        1, 2, {"early": [1, 0]}, [[1, 1]], 1, 1,
+        cost_dict={"early": cost}, allow_shortfall=True, num_search_workers=1,
+    )
+
+    assert scheduler.solve()["status"] == "MODEL_INVALID"
+    with pytest.raises(RuntimeError):
+        scheduler.coverage()

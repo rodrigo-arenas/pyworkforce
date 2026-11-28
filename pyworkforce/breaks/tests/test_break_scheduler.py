@@ -497,3 +497,21 @@ def test_unsigned_break_offset_cannot_wrap_to_fit_the_shift(field):
             breaks=[{"name": "Rest", "duration_periods": 1, field: offset}],
             min_coverage=[[0, 0]],
         )
+
+
+def test_unstaffed_split_shift_does_not_require_a_break_window():
+    scheduler = BreakScheduler(
+        num_days=1,
+        periods=3,
+        shifts_coverage={"Unstaffed": [1, 0, 1], "Staffed": [1, 1, 1]},
+        scheduled_resources={"Unstaffed": [0], "Staffed": [1]},
+        breaks=[{"name": "Rest", "duration_periods": 2}],
+        min_coverage=[[0, 0, 1]],
+    )
+
+    result = scheduler.solve()
+    assert result["status"] == "OPTIMAL"
+    assert result["break_schedule"] == [{
+        "shift": "Staffed", "day": 0, "slot": 0, "break_name": "Rest", "start_period": 0, "end_period": 2,
+    }]
+    assert scheduler.coverage()["available"].tolist() == [0, 0, 1]
