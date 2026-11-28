@@ -2,9 +2,9 @@
   <title id="title">From demand to staffed shifts</title>
   <desc id="description">Demand forecasts can feed Erlang A or C to estimate agents per period. A separate, optional skill-mix decision uses per-skill targets. Shift scheduling turns period demand and coverage into people per shift. Review period shortfalls, then use the shift counts independently for named rostering and slot-level break scheduling.</desc>
   <style>
-    svg { --paper: #faf4e8; --ink: #242924; --note: #484d45; --rule: #867968; --exit: #913d2b; }
+    svg { --paper: #f7f8fb; --ink: #242924; --note: #484d45; --rule: #867968; --exit: #913d2b; }
     @media (prefers-color-scheme: dark) {
-      svg { --paper: #252822; --ink: #f6eddc; --note: #dad0bd; --rule: #a39882; --exit: #ffae95; }
+      svg { --paper: #202127; --ink: #f6eddc; --note: #dad0bd; --rule: #a39882; --exit: #ffae95; }
     }
     .paper { fill: var(--paper); }
     .ink { fill: var(--ink); }
