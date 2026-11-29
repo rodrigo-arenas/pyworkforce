@@ -45,7 +45,7 @@ jobs:
           pip install --upgrade --upgrade-strategy eager -e ".[dev,plot]"
       - name: Test with pytest
         run: |
-          python -m pytest pyworkforce/ --verbose --color=yes --assert=plain --cov-fail-under=95 --cov=pyworkforce -p no:warnings
+          python -m pytest pyworkforce/ examples/rostering/test_min_hours_roster.py --verbose --color=yes --assert=plain --cov-fail-under=95 --cov=pyworkforce -p no:warnings
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v7
         with:
