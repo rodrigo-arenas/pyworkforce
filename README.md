@@ -120,3 +120,14 @@ For a bug report or a planning use case, [open an issue](https://github.com/rodr
 To contribute a model, fix, or example, see the
 [contributing guide](https://github.com/rodrigo-arenas/pyworkforce/blob/main/CONTRIBUTING.md)
 and [license](https://github.com/rodrigo-arenas/pyworkforce/blob/main/LICENSE).
+
+## Related projects
+
+Other open-source projects by the same author:
+
+- [scikit-link](https://github.com/rodrigo-arenas/scikit-link): machine learning on
+  multiple related tables with the scikit-learn API.
+- [Sklearn-genetic-opt](https://github.com/rodrigo-arenas/Sklearn-genetic-opt):
+  hyperparameter tuning and feature selection for scikit-learn.
+- [Ciaren](https://github.com/ciaren-labs/Ciaren): a local-first visual ETL and data
+  preparation tool that exports pandas or Polars code.
