@@ -207,7 +207,7 @@ class ErlangC(BaseWorkforce):
         check_in_range("service_level", service_level, 0, 1)
         check_in_range("max_occupancy", max_occupancy, 0, 1, include_low=False)
 
-        positions = round(self.intensity + 1)
+        positions = floor(self.intensity) + 1
         achieved_service_level = self.service_level(positions, scale_positions=False)
         while achieved_service_level < service_level:
             positions += 1

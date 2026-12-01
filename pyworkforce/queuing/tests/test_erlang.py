@@ -155,3 +155,23 @@ def test_erlang_methods_require_stable_system():
     with pytest.raises(Exception) as excinfo:
         erlang.achieved_occupancy(positions=10)
     assert str(excinfo.value) == "positions must be greater than traffic intensity"
+
+
+@pytest.mark.parametrize(
+    ("transactions", "asa", "max_occupancy", "expected_positions"),
+    [
+        (6, 10, 0.85, 1),     # intensity = 0.6, round(1.6) = 2
+        (25, 20, 0.9, 3),     # intensity = 2.5, round(3.5) = 4
+        (106, 30, 1.0, 11),   # intensity = 10.6, round(11.6) = 12
+    ],
+)
+def test_required_positions_checks_minimum_stable_headcount(
+    transactions, asa, max_occupancy, expected_positions
+):
+    erlang = ErlangC(transactions=transactions, aht=3, asa=asa, interval=30, shrinkage=0.0)
+    assert erlang.service_level(expected_positions) >= 0.8
+    assert erlang.achieved_occupancy(expected_positions) <= max_occupancy
+
+    result = erlang.required_positions(service_level=0.8, max_occupancy=max_occupancy)
+    assert result["raw_positions"] == expected_positions
+    assert result["positions"] == expected_positions
