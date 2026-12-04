@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="672" viewBox="0 0 960 672" role="img" aria-labelledby="title desc">
+  <title id="title">From staffing targets to shifts, rosters, and breaks</title>
+  <desc id="desc">Start with staffing targets or estimate them from forecast volume using Erlang A or C. Optimize headcount by shift and test the same schedule under different demand. Use the shift counts separately to roster named employees or place anonymous breaks. Erlang B channel sizing and skill-mix optimization are separate planning decisions.</desc>
+  <defs>
+    <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#385c68" opacity=".16"/></pattern>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" viewBox="0 0 8 8"><path d="M.5 1 7 4 .5 7" fill="none" stroke="#43877a" stroke-width="1.4" stroke-linejoin="round"/></marker>
+    <style>
+      .heading{font:bold 40px Georgia,serif;fill:#183340}
+      .lead{font:20px system-ui,sans-serif;fill:#405867}
+      .label{font:bold 23px system-ui,sans-serif;fill:#183340}
+      .note{font:18px system-ui,sans-serif;fill:#425b67}
+      .over{font:bold 14px system-ui,sans-serif;letter-spacing:2px;fill:#267064}
+      .num{font:bold 16px system-ui,sans-serif;fill:#f5ffff;text-anchor:middle}
+      .flow{fill:none;stroke:#43877a;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;marker-end:url(#arrow)}
+      .icon{fill:none;stroke:#286b61;stroke-width:2.7;stroke-linecap:round;stroke-linejoin:round}
+    </style>
+  </defs>
+  <rect x="1" y="1" width="958" height="670" rx="24" fill="#f6f3e9" stroke="#c3d4d2" stroke-width="2"/>
+  <rect x="20" y="18" width="920" height="636" rx="17" fill="url(#dots)"/>
+  <path d="M36 130h888" stroke="#b9c8be" stroke-width="1.5"/>
+  <path d="M36 130h140" stroke="#c9775c" stroke-width="3.5" stroke-linecap="round"/>
+  <text x="36" y="42" class="over">PYWORKFORCE / PLANNING MAP</text>
+  <text x="36" y="90" class="heading">From demand to a staffed day</text>
+  <text x="36" y="116" class="lead">Start with the inputs you already have.</text>
+  <g>
+    <rect x="36" y="150" width="417" height="91" rx="15" fill="#e0eee8" stroke="#83a99e" stroke-width="1.5"/>
+    <path d="M56 216v-32m0 32h43m-36-9 11-11 9 5 14-17" class="icon"/>
+    <circle cx="97" cy="184" r="3" fill="#286b61"/>
+    <text x="115" y="176" class="over">FORECAST VOLUME</text>
+    <text x="115" y="205" class="label">Size agents with Erlang A or C</text>
+    <text x="115" y="228" class="note">Volume, service target, shrinkage</text>
+    <rect x="483" y="150" width="165" height="91" rx="15" fill="#fbf8f0" stroke="#8da6a4" stroke-dasharray="5 4" stroke-width="1.5"/>
+    <text x="500" y="177" class="over">OR BRING</text>
+    <text x="500" y="204" class="label">Your staffing</text>
+    <text x="500" y="227" class="note">targets by period</text>
+    <path d="M240 246v20q0 9 9 9h99" fill="none" stroke="#43877a" stroke-width="3"/>
+    <path d="M565 246v20q0 9-9 9H348" fill="none" stroke="#43877a" stroke-width="3"/>
+    <path d="M348 275v12" class="flow"/>
+  </g>
+  <g>
+    <rect x="36" y="293" width="612" height="96" rx="16" fill="#fdfbf5" stroke="#8db0a7" stroke-width="1.7"/>
+    <circle cx="70" cy="325" r="17" fill="#286b61"/><text x="70" y="331" class="num">1</text>
+    <text x="103" y="327" class="label">Optimize shift headcount</text>
+    <text x="103" y="354" class="note">Staffing targets + shift coverage + limits</text>
+    <text x="103" y="377" class="note">Output: people per shift and day</text>
+    <path d="M531 316h92M531 340h92M531 364h92" stroke="#c5d4ce" stroke-width="2"/>
+    <path d="M536 322h47m-24 24h58m-77 24h35" stroke="#4d9384" stroke-width="9" stroke-linecap="round"/>
+    <path d="M348 394v21" class="flow"/>
+  </g>
+  <g>
+    <rect x="36" y="421" width="612" height="86" rx="16" fill="#fdfbf5" stroke="#8db0a7" stroke-width="1.7"/>
+    <circle cx="70" cy="453" r="17" fill="#286b61"/><text x="70" y="459" class="num">2</text>
+    <text x="103" y="455" class="label">Check coverage under new demand</text>
+    <text x="103" y="482" class="note">Find shortfalls by day and period</text>
+    <path d="M547 484h70" stroke="#8fa7a1" stroke-width="2"/>
+    <path d="M554 463v19m22-31v31m22-13v13" stroke="#428879" stroke-width="11"/>
+    <path d="M598 455v12" stroke="#b86a53" stroke-width="11" stroke-dasharray="3 2"/>
+    <path d="M348 512v14q0 8-8 8H194q-8 0-8 8v7" class="flow"/>
+    <path d="M348 512v14q0 8 8 8h144q8 0 8 8v7" class="flow"/>
+  </g>
+  <g>
+    <rect x="36" y="555" width="296" height="86" rx="15" fill="#e0eee8" stroke="#83a99e" stroke-width="1.5"/>
+    <rect x="351" y="555" width="297" height="86" rx="15" fill="#e0eee8" stroke="#83a99e" stroke-width="1.5"/>
+    <circle cx="67" cy="587" r="6" class="icon"/><path d="M55 610q2-11 12-11t12 11" class="icon"/>
+    <text x="94" y="588" class="label">Roster employees</text><text x="94" y="616" class="note">Assign names to shifts</text>
+    <circle cx="380" cy="596" r="14" class="icon"/><path d="M380 586v10l5 4" class="icon"/>
+    <text x="408" y="588" class="label">Place breaks</text><text x="408" y="616" class="note">Schedule anonymous slots</text>
+  </g>
+  <g>
+    <rect x="678" y="150" width="246" height="491" rx="17" fill="#ecdfcf" stroke="#caac91" stroke-width="1.5"/>
+    <text x="698" y="178" class="over" style="fill:#944e38">SEPARATE DECISIONS</text>
+    <path d="M698 191h204" stroke="#cfb8a1" stroke-width="1.5"/>
+    <path d="M704 228h39m-31-9h21m-22 19h27" fill="none" stroke="#a6654e" stroke-width="3" stroke-linecap="round"/>
+    <text x="699" y="278" class="label">Size channels</text>
+    <text x="699" y="307" class="note">Erlang B estimates</text><text x="699" y="330" class="note">how many channels</text><text x="699" y="353" class="note">keep blocking low.</text>
+    <path d="M698 383h204" stroke="#cfb8a1" stroke-width="1.5"/>
+    <path d="M705 424l13-11 14 11 14-11m-28 0v26m14-15v15" fill="none" stroke="#a6654e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="699" y="474" class="label">Plan the skill mix</text>
+    <text x="699" y="504" class="note">Cover per-skill targets</text><text x="699" y="527" class="note">with a minimum-cost</text><text x="699" y="550" class="note">set of skill profiles.</text>
+  </g>
+</svg>
