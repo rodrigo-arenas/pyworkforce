@@ -1,5 +1,6 @@
 import DefaultTheme from 'vitepress/theme'
 import { getScrollOffset, inBrowser } from 'vitepress'
+import './custom.css'
 
 function redirectLegacyHeading() {
   // Old heading URLs contain the percent-encoded punctuation removed from the docs.
