@@ -177,7 +177,9 @@ export default defineConfig({
 
     footer: {
       message: 'Released under the MIT License.',
-      copyright: 'Copyright © 2021-present Rodrigo Arenas',
+      copyright:
+        'Copyright © 2021-present <a href="https://www.rodrigo-arenas.com/">Rodrigo Arenas</a> · ' +
+        '<a href="https://www.rodrigo-arenas.com/en/projects/pyworkforce/">About this project</a>',
     },
   },
 })
