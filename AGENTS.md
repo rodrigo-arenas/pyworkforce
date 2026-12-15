@@ -1,22 +1,6 @@
-# pyworkforce — Codex Instructions
+# pyworkforce
 
-Project rules and conventions live in `CLAUDE.md`; read it first.
+Python workforce planning library. Check CONTRIBUTING.md for contributor setup and CI.
+Preserve public imports, parameter meanings, return shapes and units. Verify numerical changes against reference cases, boundary inputs and realistic tolerances. Review critical numerical changes independently.
 
-## Autonomous engineering workflow
-
-For multi-step, unattended, high-risk, or mockup-driven implementation, invoke
-`$autonomous-run` and follow its companion-skill graph.
-
-- Build atomic acceptance criteria with `$acceptance-contract` before material code changes.
-- Use `$verification-loop` for every material behavior change.
-- Use `$visual-fidelity` for every mockup, screenshot, Figma, responsive, or UI-state requirement.
-- Use `$security-domain-review` for auth, payments, permissions, tenancy, secrets,
-  entitlements, sensitive data, webhooks, or destructive migrations.
-- The implementer cannot be the sole reviewer. No evidence means not complete.
-- When Jira exists, Jira is the canonical work/backlog/status source. Do not maintain a second backlog locally.
-- When Confluence exists, persist only long-lived project knowledge there; do not store execution logs or temporary agent state.
-- Long sessions may use `.agent-runs/<task>/SESSION.md` plus optional evidence as ephemeral memory only. Do not commit it.
-- Prefer `.git/info/exclude` for local exclusion of `.agent-runs/`.
-- At normal session finalization, synchronize durable state to canonical systems and delete the run directory automatically.
-
-These five skills are installed at user scope and are available in every repository.
+Use the affected module's tests, e.g. `python -m pytest pyworkforce/queuing/tests/test_abandonment.py`, plus `ruff check` on changed paths. Keep examples and docstrings consistent. Use doctests for affected examples. Reserve the full coverage matrix for release or requested parity. Never publish or tag without authorization.
