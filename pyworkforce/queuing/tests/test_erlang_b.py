@@ -209,3 +209,11 @@ def test_get_params_erlang_b():
     assert params["aht"] == 3
     assert params["interval"] == 30
     assert params["shrinkage"] == 0.3
+
+
+def test_shrinkage_preserves_exact_headcount_boundaries():
+    # 5 / (1 - 0.9) evaluates to 50.00000000000001
+    erlang = ErlangB(transactions=20, aht=3, interval=30, shrinkage=0.9)
+    results = erlang.required_positions(max_blocking=0.05)
+    assert results["raw_positions"] == 5
+    assert results["positions"] == 50

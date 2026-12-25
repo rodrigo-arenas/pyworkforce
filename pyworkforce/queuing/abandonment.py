@@ -12,6 +12,7 @@ because abandonment keeps the queue finite; the state space is truncated once
 the tail probability is negligible.
 """
 
+from fractions import Fraction
 from math import ceil, exp
 
 from joblib import Parallel, delayed
@@ -346,7 +347,8 @@ class ErlangA(BaseWorkforce):
                 break
 
         raw_positions = positions
-        scaled_positions = int(ceil(raw_positions / (1 - self.shrinkage)))
+        # Keep decimal shrinkage exact at whole-headcount boundaries.
+        scaled_positions = int(ceil(raw_positions / (1 - Fraction(str(self.shrinkage)))))
         metrics = self._metrics(raw_positions)
 
         return {

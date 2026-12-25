@@ -127,3 +127,11 @@ def test_erlanga_required_positions_invalid_targets():
         erlang.required_positions(service_level=1.5)
     with pytest.raises(ValueError):
         erlang.required_positions(service_level=0.8, max_occupancy=0)
+
+
+def test_erlanga_shrinkage_preserves_exact_headcount_boundaries():
+    # 4 / (1 - 0.9) evaluates to 40.00000000000001
+    erlang = make_erlang(transactions=20, patience=2, shrinkage=0.9)
+    results = erlang.required_positions(service_level=0.8)
+    assert results["raw_positions"] == 4
+    assert results["positions"] == 40
