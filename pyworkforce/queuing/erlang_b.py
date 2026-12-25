@@ -14,6 +14,7 @@ If customers can wait in a queue, use :class:`pyworkforce.queuing.ErlangC`
 (infinite patience) or :class:`pyworkforce.queuing.ErlangA` (finite patience).
 """
 
+from fractions import Fraction
 from math import ceil, floor
 
 from joblib import Parallel, delayed
@@ -172,7 +173,8 @@ class ErlangB(BaseWorkforce):
             positions += 1
 
         raw_positions = positions
-        scaled_positions = ceil(raw_positions / (1 - self.shrinkage))
+        # Keep decimal shrinkage exact at whole-headcount boundaries.
+        scaled_positions = ceil(raw_positions / (1 - Fraction(str(self.shrinkage))))
 
         return {
             "raw_positions": raw_positions,

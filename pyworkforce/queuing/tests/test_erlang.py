@@ -31,6 +31,16 @@ def test_shrinkage_preserves_exact_headcount_boundaries():
     assert erlang.required_positions(service_level=target)['positions'] == 10
 
 
+def test_max_occupancy_preserves_exact_headcount_boundaries():
+    # 21 Erlangs at 70% occupancy need exactly 30 positions, but 21 / 0.7
+    # evaluates to 30.000000000000004.
+    erlang = ErlangC(transactions=70, aht=3, asa=20 / 60, interval=10)
+    results = erlang.required_positions(service_level=0.8, max_occupancy=0.7)
+    assert results['raw_positions'] == 30
+    assert results['occupancy'] == pytest.approx(0.7)
+    assert results['service_level'] == pytest.approx(erlang.service_level(30))
+
+
 def test_expected_erlangc_results():
     erlang = ErlangC(transactions=100, asa=0.33, aht=3, interval=30, shrinkage=0.3)
     results = erlang.required_positions(service_level=0.8, max_occupancy=0.85)
