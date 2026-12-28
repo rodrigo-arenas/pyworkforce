@@ -238,10 +238,11 @@ def validate_shift_coverage(shifts_coverage, num_periods=None):
         if len(coverage) != reference:
             raise ValueError(
                 f"shift '{shift_name}' has length {len(coverage)}, expected {reference}")
-        for value in coverage:
+        for period, value in enumerate(coverage):
             if value not in (0, 1):
                 raise ValueError(
-                    f"shift '{shift_name}' contains a non-binary value: {value!r}")
+                    f"shift '{shift_name}' period {period} contains a non-binary "
+                    f"value: {value!r}")
     return reference
 
 

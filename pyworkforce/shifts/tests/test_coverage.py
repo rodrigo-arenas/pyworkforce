@@ -87,8 +87,29 @@ def test_validate_shift_coverage_inconsistent_lengths():
 
 
 def test_validate_shift_coverage_non_binary():
-    with pytest.raises(ValueError):
-        validate_shift_coverage({"A": [1, 2, 0]})
+    with pytest.raises(ValueError) as excinfo:
+        validate_shift_coverage({"Evening": [1, 0, 2, 1]})
+    msg = str(excinfo.value)
+    assert "Evening" in msg
+    assert "period 2" in msg
+    assert "non-binary" in msg
+    assert "2" in msg
+
+    with pytest.raises(ValueError) as excinfo:
+        validate_shift_coverage({"A": [1, 7, 0]})
+    msg = str(excinfo.value)
+    assert "A" in msg
+    assert "period 1" in msg
+    assert "non-binary" in msg
+    assert "7" in msg
+
+    with pytest.raises(ValueError) as excinfo:
+        validate_shift_coverage({"A": [1, 0, 1], "B": [0, 5, 1]})
+    msg = str(excinfo.value)
+    assert "B" in msg
+    assert "period 1" in msg
+    assert "non-binary" in msg
+    assert "5" in msg
 
 
 def test_coverage_to_dataframe_shape():
