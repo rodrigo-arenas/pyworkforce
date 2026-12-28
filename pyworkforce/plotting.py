@@ -4,7 +4,7 @@ from textwrap import fill
 
 import numpy as np
 
-from pyworkforce.utils.validation import check_positive_integer
+from pyworkforce.utils.validation import check_in_range, check_positive_integer
 
 __all__ = ["plot_coverage", "plot_period_shortfalls", "plot_staffing_curve"]
 
@@ -139,20 +139,37 @@ def plot_period_shortfalls(shortfalls, *, limit=8, ax=None):
     return ax
 
 
-def plot_staffing_curve(curve, *, ax=None):
+def plot_staffing_curve(curve, *, service_level_target=None, max_occupancy=None, ax=None):
     """Plot achieved service level and occupancy from ``ErlangC.staffing_curve()``.
 
-    Headcounts are drawn in ascending order. Supply a Matplotlib Axes to compose
-    charts. Returns the Axes and leaves display to the caller.
+    Headcounts are drawn in ascending order. Optional guides mark the minimum
+    service level (0 to 1 inclusive) and maximum occupancy (above 0 through 1).
+    Supply a Matplotlib Axes to compose charts. Returns the Axes and leaves
+    display to the caller.
     """
     if curve.empty:
         raise ValueError("staffing curve must contain at least one candidate")
+    if service_level_target is not None:
+        check_in_range("service_level_target", service_level_target, 0, 1)
+    if max_occupancy is not None:
+        check_in_range("max_occupancy", max_occupancy, 0, 1, include_low=False)
     ordered = curve.sort_values("positions")
     ax = _axes(ax)
     from matplotlib.ticker import MaxNLocator, PercentFormatter
 
     ax.plot(ordered["positions"], ordered["service_level"], label="Service level", color="#3451b2", marker="o")
     ax.plot(ordered["positions"], ordered["occupancy"], label="Occupancy", color="#a24d32", marker="s", linestyle="--")
+    if service_level_target is not None:
+        ax.axhline(
+            service_level_target,
+            color="#3451b2",
+            linestyle=":",
+            label=f"Min service level: {float(service_level_target) * 100:g}%",
+        )
+    if max_occupancy is not None:
+        ax.axhline(
+            max_occupancy, color="#a24d32", linestyle="-.", label=f"Max occupancy: {float(max_occupancy) * 100:g}%"
+        )
     ax.set(title="Erlang C staffing trade-off", xlabel="Positions", ylabel="Rate", ylim=(0, 1.05))
     ax.xaxis.set_major_locator(MaxNLocator(integer=True))
     ax.yaxis.set_major_formatter(PercentFormatter(xmax=1))

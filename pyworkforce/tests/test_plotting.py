@@ -45,6 +45,56 @@ def test_plot_staffing_curve_reuses_custom_axes_and_orders_by_positions():
         plt.close(figure)
 
 
+@pytest.mark.parametrize(
+    'targets, expected',
+    [
+        ({}, []),
+        ({'service_level_target': 0}, [(0, 'Min service level: 0%')]),
+        ({'max_occupancy': 1}, [(1, 'Max occupancy: 100%')]),
+        (
+            {'service_level_target': 0.8, 'max_occupancy': 0.85},
+            [(0.8, 'Min service level: 80%'), (0.85, 'Max occupancy: 85%')],
+        ),
+        (
+            {'service_level_target': 0.825, 'max_occupancy': 0.825},
+            [(0.825, 'Min service level: 82.5%'), (0.825, 'Max occupancy: 82.5%')],
+        ),
+    ],
+)
+def test_plot_staffing_curve_guides(targets, expected):
+    curve = ErlangC(100, 3, 20 / 60, 30).staffing_curve([15, 13, 14])
+    original = curve.copy()
+    figure, supplied = plt.subplots()
+    try:
+        ax = plot_staffing_curve(curve, ax=supplied, **targets)
+        assert ax is supplied
+        pd.testing.assert_frame_equal(curve, original)
+        assert ax.get_ylim() == pytest.approx((0, 1.05))
+        assert ax.yaxis.get_major_formatter()(0.8) == '80%'
+        guides = ax.lines[2:]
+        assert len({line.get_linestyle() for line in guides}) == len(expected)
+        for line, (rate, _) in zip(guides, expected, strict=True):
+            assert list(line.get_ydata()) == [rate, rate]
+        labels = [text.get_text() for text in ax.get_legend().get_texts()]
+        assert labels == ['Service level', 'Occupancy'] + [label for _, label in expected]
+    finally:
+        plt.close(figure)
+
+
+@pytest.mark.parametrize('name', ['service_level_target', 'max_occupancy'])
+@pytest.mark.parametrize('value', [-0.1, 1.1, True, '0.8', np.nan, np.inf])
+def test_plot_staffing_curve_rejects_invalid_rates(name, value):
+    curve = ErlangC(100, 3, 20 / 60, 30).staffing_curve([14])
+    with pytest.raises(ValueError, match=name):
+        plot_staffing_curve(curve, **{name: value})
+
+
+def test_plot_staffing_curve_rejects_zero_occupancy_limit():
+    curve = ErlangC(100, 3, 20 / 60, 30).staffing_curve([14])
+    with pytest.raises(ValueError, match='max_occupancy'):
+        plot_staffing_curve(curve, max_occupancy=0)
+
+
 def test_plotting_names_the_optional_extra_when_matplotlib_is_unavailable(monkeypatch):
     curve = ErlangC(100, 3, 20 / 60, 30).staffing_curve([14])
     monkeypatch.setitem(sys.modules, 'matplotlib', None)

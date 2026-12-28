@@ -11,7 +11,7 @@ that meets 80% answered in 20 seconds with at most 85% occupancy.
 
 ## Compare candidate headcounts
 
-Use `pyworkforce` 0.6.0 or later with the [plotting extra](/guide/installation#plotting).
+Use the development version of `pyworkforce` with the [plotting extra](/guide/installation#plotting).
 The candidate counts include 30% shrinkage, so the model evaluates the
 productive headcount after scaling. All times in the example are in minutes.
 
@@ -25,19 +25,19 @@ eligible = curve[(curve["service_level"] >= 0.80) & (curve["occupancy"] <= 0.85)
 chosen = int(eligible["positions"].min())
 print(f"Schedule {chosen} people")
 
-ax = plot_staffing_curve(curve)
-ax.axhline(0.80, color="#57617c", linestyle=":", label="80% service target")
+ax = plot_staffing_curve(curve, service_level_target=0.80, max_occupancy=0.85)
 ax.axvline(chosen, color="#57617c", linestyle="-.", label=f"{chosen} scheduled")
 ax.set_xlabel("Scheduled agents")
 ax.legend()
 ax.figure.savefig("erlang-c-staffing-curve.png", dpi=140)
 ```
 
-The smallest qualifying option is **20 scheduled agents**. It represents 14
-productive agents and meets the service target at roughly 88.8% with 71.4%
+Look for service level at or above the dotted 80% line and occupancy at or
+below the dash-dot 85% line. The smallest qualifying option is **20 scheduled agents**.
+It represents 14 productive agents and meets the service target at roughly 88.8% with 71.4%
 occupancy. The table also reports the probability of waiting for each option.
 
-![Service level rises with staffing while occupancy falls. The 80% target is first met at 20 scheduled agents.](../images/erlang-c-staffing-curve.png)
+![Service level rises with staffing while occupancy falls. Both limits are first met at 20 scheduled agents.](../images/erlang-c-staffing-curve.png)
 
 Several scheduled counts can map to the same productive count. The flat
 segments are a consequence of rounding down the available headcount. A

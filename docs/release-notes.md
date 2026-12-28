@@ -5,7 +5,11 @@ description: Track PyWorkforce releases and changes to queueing, shift coverage,
 
 # Release Notes
 
-<span id="unreleased"></span>
+## Unreleased
+
+- `plot_staffing_curve()` can mark a minimum service level and a maximum
+  occupancy with `service_level_target` and `max_occupancy`.
+  See the [staffing curve guide](/guide/staffing-curve).
 
 ## 0.7.0
 

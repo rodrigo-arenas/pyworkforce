@@ -20,12 +20,18 @@ marks intervals with a shortfall. A day absent from the frame raises `ValueError
 
 See the [schedule stress-test tutorial](/guide/coverage-scenarios).
 
-## `plot_staffing_curve(curve, *, ax=None)`
+## `plot_staffing_curve(curve, *, service_level_target=None, max_occupancy=None, ax=None)`
 
 Pass the DataFrame returned by `ErlangC.staffing_curve()`. The chart orders
 candidates by headcount and displays service level and occupancy as percentages.
 The headcount axis uses the counts supplied to `staffing_curve()`. It represents
 scheduled or productive positions according to that call's `scale_positions`.
+
+Set `service_level_target` (0 to 1 inclusive) for a dotted minimum service
+level or `max_occupancy` (greater than 0 and at most 1) for a dash-dot
+occupancy ceiling. For example, `plot_staffing_curve(curve, service_level_target=0.80, max_occupancy=0.85)`
+shows both guides. Omit either argument to hide its guide. The guides do
+not filter the data or rerun the queue model.
 
 See the [staffing curve tutorial](/guide/staffing-curve).
 
