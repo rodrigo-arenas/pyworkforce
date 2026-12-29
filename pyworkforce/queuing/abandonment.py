@@ -304,6 +304,15 @@ class ErlangA(BaseWorkforce):
 
         return result
 
+    def _meets_targets(self, positions: int, service_level: float,
+                       max_occupancy: float, max_abandonment: float,
+                       asa: float) -> bool:
+        metrics = self._metrics(positions)
+        achieved_sl = self.service_level(positions, asa=asa)
+        return (achieved_sl >= service_level
+                and metrics["occupancy"] <= max_occupancy
+                and metrics["abandonment_probability"] <= max_abandonment)
+
     def required_positions(self, service_level: float, max_occupancy: float = 1.0,
                            max_abandonment: float = 1.0, asa: float = None):
         """Smallest number of positions meeting the target service level.
@@ -334,18 +343,28 @@ class ErlangA(BaseWorkforce):
             asa = self.asa
 
         positions = max(1, int(ceil(self.intensity)))
-        while True:
-            metrics = self._metrics(positions)
-            achieved_sl = self.service_level(positions, asa=asa)
-            if (achieved_sl >= service_level
-                    and metrics["occupancy"] <= max_occupancy
-                    and metrics["abandonment_probability"] <= max_abandonment):
-                break
+        if self._meets_targets(positions, service_level, max_occupancy, max_abandonment, asa):
+            if positions == 1 or self._meets_targets(
+                    1, service_level, max_occupancy, max_abandonment, asa):
+                raw_positions = 1
+            else:
+                lo, hi = 1, positions
+                while lo + 1 < hi:
+                    mid = (lo + hi) // 2
+                    if self._meets_targets(
+                            mid, service_level, max_occupancy, max_abandonment, asa):
+                        hi = mid
+                    else:
+                        lo = mid
+                raw_positions = hi
+        else:
             positions += 1
-            if positions > self.intensity + 100000:  # pragma: no cover - safety guard
-                break
-
-        raw_positions = positions
+            while not self._meets_targets(
+                    positions, service_level, max_occupancy, max_abandonment, asa):
+                positions += 1
+                if positions > self.intensity + 100000:  # pragma: no cover - safety guard
+                    break
+            raw_positions = positions
         scaled_positions = int(ceil(raw_positions / (1 - self.shrinkage)))
         metrics = self._metrics(raw_positions)
 
