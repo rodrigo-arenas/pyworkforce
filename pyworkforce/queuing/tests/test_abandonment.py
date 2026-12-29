@@ -127,3 +127,27 @@ def test_erlanga_required_positions_invalid_targets():
         erlang.required_positions(service_level=1.5)
     with pytest.raises(ValueError):
         erlang.required_positions(service_level=0.8, max_occupancy=0)
+
+
+def test_erlanga_required_positions_below_offered_load():
+    """Erlang A is stable below offered load and must return the smallest feasible c."""
+    erlang = ErlangA(transactions=500, aht=3, asa=1, interval=30, patience=5)
+    result = erlang.required_positions(service_level=0.8)
+    assert result["raw_positions"] == 47
+    assert result["raw_positions"] < erlang.intensity
+    assert erlang.service_level(46) < 0.8 <= result["service_level"]
+
+
+def test_erlanga_required_positions_below_offered_load_abandonment_bound():
+    """Secondary constraints (e.g. max_abandonment) also find the smallest c < intensity."""
+    erlang = ErlangA(transactions=500, aht=3, asa=1, interval=30, patience=5)
+    result = erlang.required_positions(service_level=0.5, max_abandonment=0.06)
+    assert result["raw_positions"] == 49
+    assert erlang.abandonment_probability(48) > 0.06 >= result["abandonment_probability"]
+
+
+def test_erlanga_required_positions_reaches_one_when_feasible():
+    erlang = make_erlang()
+    result = erlang.required_positions(service_level=0.0)
+    assert result["raw_positions"] == 1
+
