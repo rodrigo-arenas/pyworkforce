@@ -28,7 +28,10 @@ blocking_at_required = erlang.blocking_probability(positions=required_channels)
 print(f"blocking_probability with {required_channels} channels: {blocking_at_required:.4%}")
 
 one_fewer = required_channels - 1
-blocking_one_fewer = erlang.blocking_probability(positions=one_fewer)
+if one_fewer > 0:
+    blocking_one_fewer = erlang.blocking_probability(positions=one_fewer)
+else:
+    blocking_one_fewer = 1.0
 print(f"blocking_probability with {one_fewer} channels: {blocking_one_fewer:.4%}")
 
 print(f"Target met with {required_channels} channels: {blocking_at_required <= MAX_BLOCKING}")
