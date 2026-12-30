@@ -219,6 +219,9 @@ class ErlangC(BaseWorkforce):
 
         if achieved_occupancy > max_occupancy:
             raw_positions = ceil(self.intensity / max_occupancy)
+            # The division can land just above a whole headcount, e.g. 21 / 0.7.
+            if raw_positions > 1 and self.intensity / (raw_positions - 1) <= max_occupancy:
+                raw_positions -= 1
             achieved_occupancy = self.achieved_occupancy(raw_positions)
             achieved_service_level = self.service_level(raw_positions)
 
