@@ -217,3 +217,8 @@ def test_shrinkage_preserves_exact_headcount_boundaries():
     results = erlang.required_positions(max_blocking=0.05)
     assert results["raw_positions"] == 5
     assert results["positions"] == 50
+
+    # The reported headcount gives the reported metrics back.
+    assert erlang.blocking_probability(50, scale_positions=True) == pytest.approx(results["blocking_probability"])
+    assert erlang.achieved_occupancy(50, scale_positions=True) == pytest.approx(results["occupancy"])
+    assert erlang.blocking_probability(49, scale_positions=True) > 0.05

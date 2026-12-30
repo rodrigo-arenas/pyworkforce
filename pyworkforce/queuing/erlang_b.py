@@ -81,7 +81,8 @@ class ErlangB(BaseWorkforce):
 
     def _productive_positions(self, positions: int, scale_positions: bool = False) -> int:
         if scale_positions:
-            productive_positions = floor((1 - self.shrinkage) * positions)
+            # Same exact fraction as required_positions, so both directions agree.
+            productive_positions = floor((1 - Fraction(str(self.shrinkage))) * positions)
         else:
             productive_positions = positions
 
